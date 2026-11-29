@@ -1,3 +1,4 @@
+use segment::types::Condition;
 use serde_json::Value;
 
 use crate::error::{ApiError, Result, check_expression_size, check_nesting_depth};
@@ -5,11 +6,8 @@ use crate::json::{as_str, as_u64, field, kind, required};
 
 /// Parse a C# `Expression` kind-union object into the engine formula node.
 ///
-/// The wire `Size`/`Depth` fields are required for shape compatibility but are
-/// never trusted for enforcement: a forged `Size` would bypass the heap cap.
-/// Instead the parse tracks the actual recursion depth (stack safety) and a
-/// saturating node counter (heap safety) while building, rejecting anything
-/// past the caps as it goes.
+/// Track actual recursion depth and node count while building the expression.
+/// Optional wire `Size` and `Depth` values are informational.
 pub(crate) fn parse_expression(v: &Value) -> Result<edge::Expression> {
     let mut nodes: u64 = 0;
     // Root depth is 1 so a 64-deep tree passes and a 65-deep one fails,
@@ -22,10 +20,6 @@ fn parse_expression_inner(v: &Value, depth: u32, nodes: &mut u64) -> Result<edge
     check_nesting_depth(CTX, depth)?;
     *nodes = nodes.saturating_add(1);
     check_expression_size(*nodes)?;
-    // Required on the wire; the values are informational only and are not
-    // used for enforcement (see above).
-    let _ = field(v, "Size");
-    let _ = field(v, "Depth");
     match kind(v, CTX)? {
         "constant" => {
             let value = finite(required(v, "Value", CTX)?, "formula constant must be finite")?;
@@ -37,7 +31,11 @@ fn parse_expression_inner(v: &Value, depth: u32, nodes: &mut u64) -> Result<edge
         }
         "condition" => {
             let predicate = required(v, "Predicate", CTX)?;
-            let condition = super::filter::parse_condition(predicate, 0)?;
+            let condition = super::filter::parse_condition(predicate, depth)?;
+            // The managed formula measure adds the deepest filter branch to
+            // the condition's size, in addition to the expression node itself.
+            *nodes = nodes.saturating_add(condition_depth(&condition));
+            check_expression_size(*nodes)?;
             Ok(edge::Expression::Condition(Box::new(condition)))
         }
         "geo_distance" => {
@@ -129,6 +127,15 @@ fn parse_expression_inner(v: &Value, depth: u32, nodes: &mut u64) -> Result<edge
     }
 }
 
+fn condition_depth(condition: &Condition) -> u64 {
+    let filter = match condition {
+        Condition::Nested(nested) => nested.filter(),
+        Condition::Filter(filter) => filter,
+        _ => return 0,
+    };
+    1 + filter.iter_conditions().map(condition_depth).max().unwrap_or(0)
+}
+
 /// Map a C# `DecayKind` ordinal onto the engine decay kind. The declaration
 /// order matches on both sides (`Lin = 0`, `Gauss = 1`, `Exp = 2`), but the
 /// mapping is explicit so a reordering on either side fails loudly.
@@ -210,7 +217,7 @@ fn require_non_empty(operator: &str, operands: &[edge::Expression]) -> Result<()
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
+    use serde_json::{Value, json};
 
     use super::*;
 
@@ -311,5 +318,39 @@ mod tests {
         );
         let unknown = parse(r#"{"kind":"nope","Size":1,"Depth":1}"#);
         assert!(parse_expression(&unknown).is_err());
+    }
+
+    #[test]
+    fn formula_depth_includes_condition_filter_wrappers() {
+        let mut expression = json!({
+            "kind": "condition",
+            "Predicate": { "kind": "filter", "Filter": {} }
+        });
+        for _ in 0..62 {
+            expression = json!({ "kind": "negate", "Operand": expression });
+        }
+        assert!(parse_expression(&expression).is_ok());
+
+        let over_limit = json!({ "kind": "negate", "Operand": expression });
+        assert_eq!(
+            parse_expression(&over_limit).unwrap_err().status,
+            crate::error::STATUS_INVALID_ARGUMENT
+        );
+    }
+
+    #[test]
+    fn formula_size_includes_condition_filter_wrappers() {
+        let mut terms = vec![json!({ "kind": "constant", "Value": 1 }); 9_997];
+        terms.push(json!({
+            "kind": "condition",
+            "Predicate": { "kind": "filter", "Filter": {} }
+        }));
+        assert!(parse_expression(&json!({ "kind": "sum", "Terms": &terms })).is_ok());
+
+        terms.push(json!({ "kind": "constant", "Value": 1 }));
+        assert_eq!(
+            parse_expression(&json!({ "kind": "sum", "Terms": terms })).unwrap_err().status,
+            crate::error::STATUS_INVALID_ARGUMENT
+        );
     }
 }
