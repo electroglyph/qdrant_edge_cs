@@ -53,7 +53,6 @@ public sealed class InteropGapsTests
     [Fact]
     public void NativeLoader_ExpectedVersion_MatchesCabiCargoToml()
     {
-        Assert.Equal("0.13.0", NativeLoader.ExpectedVersion);
         Assert.Equal(NativeLoader.ExpectedVersion, ReadCabiCargoVersion());
     }
 
@@ -97,12 +96,13 @@ public sealed class InteropGapsTests
     }
 
     [Fact]
-    public void QdrantEdgeStatus_Values_AreZeroToThree()
+    public void QdrantEdgeStatus_Values_MatchNativeAbi()
     {
         Assert.Equal(0, (int)QdrantEdgeStatus.Ok);
         Assert.Equal(1, (int)QdrantEdgeStatus.InvalidArgument);
         Assert.Equal(2, (int)QdrantEdgeStatus.OperationError);
         Assert.Equal(3, (int)QdrantEdgeStatus.ShardClosed);
+        Assert.Equal(4, (int)QdrantEdgeStatus.RecoveryFailed);
     }
 
     [Fact]

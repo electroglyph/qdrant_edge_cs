@@ -22,10 +22,15 @@ public sealed record Prefetch
     public SearchParams? Params { get; init; }
 
     /// <summary>Validates limit, depth, and nested branches.</summary>
+    /// <param name="depth">Number of parent prefetch stages.</param>
     public void Validate(uint depth = 0)
     {
         EdgeValidation.CheckResultCount("prefetch limit", Limit);
-        EdgeValidation.CheckNestingDepth("prefetch", depth);
+        if (depth >= EdgeValidation.MaxQueryNestingDepth)
+        {
+            throw new EdgeInvalidArgumentException($"prefetch chains cannot exceed {EdgeValidation.MaxQueryNestingDepth} stages");
+        }
+
         Filter?.Validate();
         Query?.Validate();
         if (ScoreThreshold is float threshold)

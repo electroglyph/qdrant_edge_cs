@@ -2,11 +2,12 @@ use segment::common::operation_error::OperationError;
 
 /// Status codes returned by the `qdrant_edge_*` C functions. Must match the
 /// C# `QdrantEdgeStatus` enum (`Ok = 0`, `InvalidArgument = 1`,
-/// `OperationError = 2`, `ShardClosed = 3`).
+/// `OperationError = 2`, `ShardClosed = 3`, `RecoveryFailed = 4`).
 pub(crate) const STATUS_OK: i32 = 0;
 pub(crate) const STATUS_INVALID_ARGUMENT: i32 = 1;
 pub(crate) const STATUS_OPERATION_ERROR: i32 = 2;
 pub(crate) const STATUS_SHARD_CLOSED: i32 = 3;
+pub(crate) const STATUS_RECOVERY_FAILED: i32 = 4;
 
 /// Error returned from fallible C ABI operations. The `status` travels as the
 /// function's integer return value; the `message` is stashed in thread-local

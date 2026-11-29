@@ -31,8 +31,9 @@ cargo build -p qdrant-edge-cabi --release --manifest-path native/cabi/Cargo.toml
 ```
 
 Copy the build output next to the consuming app under
-`runtimes/<rid>/native/`. The test and Demo bins each need their own copy.
-Binaries are git-ignored CI artifacts.
+`runtimes/<rid>/native/`. The loader also checks for the library beside the
+managed assembly and the app executable. The test and Demo bins each need
+their own copy. Binaries are git-ignored CI artifacts.
 
 | RID | File name |
 |---|---|
@@ -60,8 +61,8 @@ if (!NativeLoader.IsAvailable)
 }
 ```
 
-`NativeLoader.ExpectedVersion` is `"0.13.0"` and matches
-`src/Qdrant.Edge/Qdrant.Edge.csproj` (`VersionPrefix 0.13.0`) and
+`NativeLoader.ExpectedVersion` is `"0.14.0"` and matches
+`src/Qdrant.Edge/Qdrant.Edge.csproj` (`VersionPrefix 0.14.0`) and
 `native/cabi/Cargo.toml`. Without a staged library, `EdgeShard.Create` and
 `EdgeShard.Load` throw `EdgeOperationException`.
 

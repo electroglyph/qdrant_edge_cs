@@ -14,6 +14,9 @@ internal enum QdrantEdgeStatus : int
 
     /// <summary>Shard was unloaded.</summary>
     ShardClosed = 3,
+
+    /// <summary>Snapshot recovery failed after closing the shard.</summary>
+    RecoveryFailed = 4,
 }
 
 /// <summary>

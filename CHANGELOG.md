@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.0
+
+- Snapshot recovery waits for active calls and closes the old engine before
+  replacing files. Full recovery uses the snapshot's configuration or infers
+  it from its segments. A failure during replacement reports the error and
+  closes the shard. Archive validation failures keep the shard loaded.
+- Valid deep query trees reach the engine. Prefetch validation now matches
+  the engine's 64-stage limit. The C ABI rejects non-object request bodies,
+  initializes outputs, and clears stale errors on success.
+- Loading with a config creates a missing directory. Relative shard paths
+  stay anchored to the directory they were opened from, and managed paths
+  containing a null character are rejected before marshalling.
+- A zero-sized scroll page has no continuation offset.
+- Native library discovery supports both the RID directory and the native
+  library beside the assembly or app. The loader reuses the resolved handle.
+
 ## 0.13.0
 
 Engine bump: `third_party/qdrant` `222b2e44` (v1.20.0) → `23065a0b`

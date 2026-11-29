@@ -31,7 +31,7 @@ pub(crate) fn parse_query_request(v: &Value) -> Result<edge::QueryRequest> {
     Ok(edge::QueryRequest {
         prefetches: opt_array(v, "Prefetches", CTX)?
             .into_iter()
-            .map(|item| parse_prefetch(item, 0))
+            .map(|item| parse_prefetch(item, 1))
             .collect::<Result<Vec<_>>>()?,
         query: opt_scoring_query(v)?,
         filter: opt_filter(v)?,
@@ -928,7 +928,7 @@ mod tests {
             inner =
                 json!({"Limit":1,"Query":null,"Prefetches":[inner],"Filter":null,"ScoreThreshold":null,"Params":null});
         }
-        assert!(parse_prefetch(&inner, 0).is_err());
+        assert!(parse_prefetch(&inner, 1).is_err());
     }
 
     #[test]

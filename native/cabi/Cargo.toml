@@ -5,7 +5,7 @@ name = "qdrant-edge-cabi"
 # Binding release line, equal to the C# `NativeLoader.ExpectedVersion`.
 # The underlying engine (`qdrant-edge-ffi`, see ffi/Cargo.toml) stays on its
 # own line; bump together by hand when the engine moves.
-version = "0.13.0"
+version = "0.14.0"
 authors = ["Qdrant Team <info@qdrant.tech>"]
 license = "Apache-2.0"
 edition = "2024"
@@ -30,5 +30,7 @@ segment = { path = "../../third_party/qdrant/lib/segment", default-features = fa
 shard = { path = "../../third_party/qdrant/lib/shard", default-features = false }
 sparse = { path = "../../third_party/qdrant/lib/sparse" }
 
-serde_json = { version = "~1.0", features = ["preserve_order"] }
+serde = "1.0"
+serde_json = { version = "~1.0", features = ["preserve_order", "unbounded_depth"] }
+tempfile = "3.27"
 uuid = { version = "1.23", features = ["v4", "serde"] }

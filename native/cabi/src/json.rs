@@ -1,6 +1,57 @@
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::error::{ApiError, Result};
+
+/// Match the managed serializer's JSON depth cap. A valid filter or prefetch
+/// uses multiple JSON containers per level and can exceed serde_json's default.
+const MAX_JSON_DEPTH: usize = 256;
+
+pub(crate) fn parse_object(raw: &str, context: &str) -> Result<Value> {
+    let value = serde_json::from_str::<Value>(raw)
+        .or_else(|err| {
+            let depth = json_depth(raw);
+            if !(128..=MAX_JSON_DEPTH).contains(&depth) {
+                return Err(err);
+            }
+            let mut deserializer = serde_json::Deserializer::from_str(raw);
+            deserializer.disable_recursion_limit();
+            let value = Value::deserialize(&mut deserializer)?;
+            deserializer.end()?;
+            Ok(value)
+        })
+        .map_err(|err| ApiError::invalid_argument(format!("{context} contains invalid JSON: {err}")))?;
+    if !value.is_object() {
+        return Err(ApiError::invalid_argument(format!("{context} must be a JSON object")));
+    }
+    Ok(value)
+}
+
+// Count containers without recursing. The deserializer still validates syntax.
+fn json_depth(raw: &str) -> usize {
+    let mut bytes = raw.bytes();
+    let mut in_string = false;
+    let mut depth = 0usize;
+    let mut max_depth = 0;
+    while let Some(byte) = bytes.next() {
+        match (in_string, byte) {
+            (_, b'"') => in_string = !in_string,
+            (true, b'\\') => {
+                bytes.next();
+            }
+            (false, b'{' | b'[') => {
+                depth += 1;
+                max_depth = max_depth.max(depth);
+                if max_depth > MAX_JSON_DEPTH {
+                    break;
+                }
+            }
+            (false, b'}' | b']') => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    max_depth
+}
 
 /// Look up `key` in a JSON object, returning `None` when `v` is not an object
 /// or the key is absent.

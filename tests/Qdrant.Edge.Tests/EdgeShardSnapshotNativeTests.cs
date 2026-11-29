@@ -1,8 +1,69 @@
+using System.Formats.Tar;
+
 namespace Qdrant.Edge.Tests;
 
-/// <summary>Snapshot error-path parity pins; no-op when the native engine is absent.</summary>
+/// <summary>Snapshot recovery tests over the native engine.</summary>
 public sealed class EdgeShardSnapshotNativeTests
 {
+    [Fact]
+    public void UpdateFromSnapshot_FullArchiveWithDifferentVectorSize_UsesSnapshotConfig()
+    {
+        if (!NativeLoader.IsAvailable)
+        {
+            return;
+        }
+
+        string source = TestHelpers.TempDir();
+        EdgeConfig snapshotConfig = new()
+        {
+            VectorData = new Dictionary<string, VectorDataConfig>
+            {
+                [""] = new() { Size = 3, Distance = Distance.Dot },
+            },
+            WalEnabled = false,
+        };
+        using (EdgeShard seed = EdgeShard.Create(source, snapshotConfig))
+        {
+            seed.Update(UpdateOperation.UpsertPoints(
+                [new() { Id = PointId.FromNumber(11), Vector = Vector.Single([1f, 2f, 3f]) }]));
+        }
+
+        string tar = Path.Combine(TestHelpers.TempDir(), "full.tar");
+        TarFile.CreateFromDirectory(source, tar, includeBaseDirectory: false);
+        using EdgeShard shard = SeedThree(out string target);
+
+        shard.UpdateFromSnapshot(tar);
+        shard.Unload();
+
+        using EdgeShard restored = EdgeShard.Load(target);
+        ScoredPoint hit = Assert.Single(restored.Query(new QueryRequest
+        {
+            Limit = 10,
+            Query = ScoringQuery.CreateVector(Query.Nearest(NamedVector.Dense([1f, 2f, 3f]))),
+        }));
+        Assert.Equal(PointId.FromNumber(11), hit.Id);
+    }
+
+    [Fact]
+    public void UpdateFromSnapshot_LoadFailureAfterReplacement_ClosesOriginalShard()
+    {
+        if (!NativeLoader.IsAvailable)
+        {
+            return;
+        }
+
+        string source = TestHelpers.TempDir();
+        Directory.CreateDirectory(Path.Combine(source, "segments"));
+        string tar = Path.Combine(TestHelpers.TempDir(), "missing-shard-data.tar");
+        TarFile.CreateFromDirectory(source, tar, includeBaseDirectory: false);
+        using EdgeShard shard = SeedThree(out _);
+
+        Assert.Throws<EdgeOperationException>(() => shard.UpdateFromSnapshot(tar));
+
+        Assert.False(shard.IsLoaded);
+        Assert.Throws<ShardClosedException>(() => shard.Count(new CountRequest()));
+    }
+
     [Fact]
     public void UpdateFromSnapshot_MissingPath_ErrorsAndKeepsPoints()
     {

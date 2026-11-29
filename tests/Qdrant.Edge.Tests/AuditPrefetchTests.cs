@@ -1,7 +1,6 @@
 namespace Qdrant.Edge.Tests;
 
-/// <summary>Prefetch depth starts at zero like the native parser, so a
-/// 65-deep chain passes here exactly when the engine accepts it.</summary>
+/// <summary>Prefetch validation uses the engine's 64-stage limit.</summary>
 public sealed class AuditPrefetchTests
 {
     private static Prefetch Chain(int count)
@@ -16,16 +15,16 @@ public sealed class AuditPrefetchTests
     }
 
     [Fact]
-    public void PrefetchValidate_SixtyFiveChain_PassesMatchingNative()
+    public void PrefetchValidate_SixtyFourStages_PassValidation()
     {
-        QueryRequest request = new() { Limit = 10, Prefetches = [Chain(65)] };
+        QueryRequest request = new() { Limit = 10, Prefetches = [Chain(64)] };
         request.Validate();
     }
 
     [Fact]
-    public void PrefetchValidate_SixtySixChain_ThrowsInvalidArgument()
+    public void PrefetchValidate_SixtyFiveStages_ThrowInvalidArgument()
     {
-        QueryRequest request = new() { Limit = 10, Prefetches = [Chain(66)] };
+        QueryRequest request = new() { Limit = 10, Prefetches = [Chain(65)] };
         Assert.Throws<EdgeInvalidArgumentException>(request.Validate);
     }
 }

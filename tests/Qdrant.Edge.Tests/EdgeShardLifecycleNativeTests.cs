@@ -6,6 +6,24 @@ namespace Qdrant.Edge.Tests;
 public sealed class EdgeShardLifecycleNativeTests
 {
     [Fact]
+    public void Load_MissingDirectoryWithConfig_CreatesPersistentShard()
+    {
+        if (!NativeLoader.IsAvailable)
+        {
+            return;
+        }
+
+        string dir = Path.Combine(TestHelpers.TempDir(), "new-shard");
+        using (EdgeShard shard = EdgeShard.Load(dir, TestHelpers.FourDimDotConfig()))
+        {
+            shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(1, 1f, 0f, 0f, 0f)]));
+        }
+
+        using EdgeShard reloaded = EdgeShard.Load(dir);
+        Assert.Equal(PointId.FromNumber(1), Assert.Single(reloaded.Scroll(new ScrollRequest()).Records).Id);
+    }
+
+    [Fact]
     public void Create_NestedMissingDirectories_CreatesThem()
     {
         if (!NativeLoader.IsAvailable)

@@ -6,6 +6,21 @@ namespace Qdrant.Edge.Tests;
 public sealed class EdgeShardReadsNativeTests
 {
     [Fact]
+    public void Scroll_ZeroLimitOnNonemptyShard_HasNoContinuation()
+    {
+        if (!NativeLoader.IsAvailable)
+        {
+            return;
+        }
+
+        using EdgeShard shard = RankedShard(out _);
+        ScrollResponse page = shard.Scroll(new ScrollRequest { Limit = 0 });
+
+        Assert.Empty(page.Records);
+        Assert.Null(page.NextOffset);
+    }
+
+    [Fact]
     public void Search_DotRanking_ReturnsIdsInScoreOrder()
     {
         if (!NativeLoader.IsAvailable)

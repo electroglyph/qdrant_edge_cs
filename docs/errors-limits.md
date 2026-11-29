@@ -58,7 +58,7 @@ then invalid-argument, then operation.
 |---|---|---|
 | Result counts (`limit`, `offset`, `groups`, `group_size`, `sample_size`, `limit_per_sample`, MMR `candidates_limit`, prefetch `limit`, facet `limit`) | <= 1,048,576 (`EdgeValidation.MaxResultCount`) | `CheckResultCount`; `count`/`retrieve` have no limit |
 | Filter nesting depth | <= 64 (`MaxQueryNestingDepth`) | `Filter.Depth` + `CheckNestingDepth`; leaves 0, wrappers +1 |
-| Prefetch nesting | depth <= 64 (65 nodes pass, 66 fail) | `Prefetch.Validate(depth = 0)` + `CheckNestingDepth` |
+| Prefetch nesting | at most 64 stages per chain | `Prefetch.Validate` |
 | Formula nodes | <= 10,000 (`MaxFormulaNodes`) | `Expression` measure + `CheckExpressionSize` on the actual tree |
 | Formula depth | <= 64 | `Expression.Validate` recomputed depth |
 | Dense vector dims | 1..=65536 | `CheckVectorSize` |
@@ -107,18 +107,18 @@ Filter DeepFilter(int wrappers)
 ExpectInvalid(() => DeepFilter(65).Validate(), "filter depth 65");
 DeepFilter(64).Validate();
 
-// Prefetch 65-deep passes, 66 fails.
-Prefetch DeepPrefetch(int depth)
+// Prefetch chains with 64 stages pass and 65 stages fail.
+Prefetch DeepPrefetch(int stages)
 {
     Prefetch leaf = new() { Limit = 1 };
-    for (int i = 0; i < depth; i++)
+    for (int i = 1; i < stages; i++)
     {
         leaf = new Prefetch { Limit = 1, Prefetches = [leaf] };
     }
     return leaf;
 }
 new QueryRequest { Limit = 1, Prefetches = [DeepPrefetch(64)] }.Validate();
-ExpectInvalid(() => new QueryRequest { Limit = 1, Prefetches = [DeepPrefetch(65)] }.Validate(), "prefetch 66");
+ExpectInvalid(() => new QueryRequest { Limit = 1, Prefetches = [DeepPrefetch(65)] }.Validate(), "prefetch 65");
 
 // Formula 10,002 nodes (10,001 terms plus the Sum node) fails.
 ExpectInvalid(() =>
@@ -249,10 +249,8 @@ no FFI binding. v1 ships sparse search via `sparse_vector_data` +
   read `Reason`.
 - Asserting `Scalar`/`Product` quantization survives optimize: only
   `Binary`/`Turbo` survive on appendable segments.
-- Counting nesting from 1: both filter and prefetch count from depth 0.
-  Filter depth 64 passes while depth 65 fails (64 wrappers pass, 65 fail);
-  prefetch depth 64 passes while depth 65 fails (65 nodes pass, 66 fail).
-  Test the depth boundary rather than assuming.
+- Filter nesting counts wrappers around the innermost condition. Prefetch
+  nesting counts stages, including the first prefetch. Both limits are 64.
 - Treating `SearchMatrix` as stable: keep the experimental opt-in and small
   samples.
 

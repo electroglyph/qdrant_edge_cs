@@ -1,22 +1,13 @@
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use edge::EdgeShardRead as _;
 use serde_json::Value;
 
 use crate::error::{ApiError, Result};
 use crate::handles;
-use crate::json::{as_str, opt_str, required};
+use crate::json::{as_str, opt_str, parse_object, required};
 
-/// Dispatch a JSON-in/JSON-out method call.
-///
-/// `unpack_snapshot` is process-wide and never touches the handle registry.
-/// `update_from_snapshot` checks the handle and parses its request through
-/// [`handles::with`] exactly once, then runs the snapshot recovery — which
-/// needs ownership of the shard — outside the registry lock: the registry
-/// mutex is not reentrant, so no helper below calls `with` again.
-/// Every other method resolves its shard through `with` exactly once and runs
-/// entirely inside the closure.
+/// Dispatch a JSON-in/JSON-out method call, with exclusive shard access for recovery.
 pub(crate) fn call(method: &str, handle: isize, request_json: Option<&str>) -> Result<String> {
     match method {
         "unpack_snapshot" => unpack_snapshot(request_json),
@@ -106,7 +97,13 @@ fn dispatch(method: &str, shard: &edge::EdgeShard, request_json: Option<&str>) -
         "scroll" => {
             let request = body(request_json, method)?;
             let scroll = super::query::parse_scroll_request(&request)?;
-            let (records, next) = shard.scroll(scroll).map_err(ApiError::from)?;
+            let (records, next) = if scroll.limit == Some(0) && scroll.order_by.is_none() {
+                // The engine fetches one lookahead record even for a zero-sized page.
+                // Returning its ID as the next offset would never advance pagination.
+                (Vec::new(), None)
+            } else {
+                shard.scroll(scroll).map_err(ApiError::from)?
+            };
             Ok(json_text(super::query::scroll_to_json(records, next))?)
         }
         "retrieve" => {
@@ -158,9 +155,7 @@ fn body(request_json: Option<&str>, method: &str) -> Result<Value> {
         None => Err(ApiError::invalid_argument(format!(
             "{method} requires a request body"
         ))),
-        Some(raw) => serde_json::from_str(raw).map_err(|err| {
-            ApiError::invalid_argument(format!("{method} has an invalid request body: {err}"))
-        }),
+        Some(raw) => parse_object(raw, method),
     }
 }
 
@@ -176,111 +171,72 @@ fn unpack_snapshot(request_json: Option<&str>) -> Result<String> {
     Ok(String::new())
 }
 
-/// Paths and pre-recovery state collected for a snapshot recovery.
-struct SnapshotSelection {
-    snapshot: PathBuf,
-    tmp: PathBuf,
-    shard_path: PathBuf,
-    current: edge::internal::SnapshotManifest,
-}
-
-/// Replace or patch the shard's data from a snapshot archive, mirroring the
-/// file-level recovery: unpack and validate before touching the shard, then a
-/// full snapshot replaces the data while a partial one merges into it.
-///
-/// Recovery needs ownership of the shard, which the shared registry handle
-/// cannot grant through `with` (it yields only `&`), so the recovered shard
-/// is swapped back under the same id. The caller's handle stays valid; only
-/// a handle destroyed mid-recovery closes, matching a failed recovery.
+/// Unpack and validate before dropping the live engine. Once the directory
+/// starts changing, a failed recovery must leave the slot closed.
 fn update_from_snapshot(handle: isize, request_json: Option<&str>) -> Result<String> {
-    let selection = handles::with(handle, |shard| {
+    handles::recover(handle, |slot| {
         let request = body(request_json, "update_from_snapshot")?;
         let ctx = "snapshot request";
         let snapshot = PathBuf::from(as_str(required(&request, "Path", ctx)?, ctx, "Path")?);
-        let tmp = match opt_str(&request, ctx, "TmpDir")? {
-            Some(dir) => PathBuf::from(dir),
-            None => snapshot
-                .parent()
-                .map(Path::to_path_buf)
-                .unwrap_or_else(std::env::temp_dir),
+        let tmp = opt_str(&request, ctx, "TmpDir")?
+            .map(PathBuf::from)
+            .or_else(|| snapshot.parent().map(Path::to_path_buf))
+            .unwrap_or_else(std::env::temp_dir);
+        let tmp = if tmp.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            &tmp
         };
-        Ok(SnapshotSelection {
-            snapshot,
-            tmp,
-            shard_path: shard.path().to_path_buf(),
-            current: shard.snapshot_manifest().map_err(ApiError::from)?,
-        })
-    })?;
-
-    let unpack_dir = create_unpack_dir(&selection.tmp)?;
-    let outcome = recover_snapshot(handle, &selection, &unpack_dir);
-    let _ = std::fs::remove_dir_all(&unpack_dir);
-    outcome
-}
-
-/// Run the snapshot file surgery after the archive is unpacked and validated.
-/// The recovered shard is swapped back under the same handle id, so existing
-/// callers keep working; a handle destroyed mid-recovery closes instead.
-fn recover_snapshot(
-    handle: isize,
-    selection: &SnapshotSelection,
-    unpack_dir: &Path,
-) -> Result<String> {
-    let SnapshotSelection {
-        snapshot,
-        shard_path,
-        current,
-        ..
-    } = selection;
-    edge::EdgeShard::unpack_snapshot(snapshot, unpack_dir).map_err(ApiError::from)?;
-    let snapshot_manifest =
-        edge::internal::SnapshotManifest::load_from_snapshot(unpack_dir, None)
+        let unpack_dir = tempfile::Builder::new()
+            .prefix("qdrant-edge-unpack-")
+            .tempdir_in(tmp)
+            .map_err(|err| ApiError::operation_error(format!("failed to create snapshot unpack dir: {err}")))?;
+        let unpack_path = unpack_dir.path();
+        edge::EdgeShard::unpack_snapshot(&snapshot, unpack_path).map_err(ApiError::from)?;
+        let manifest = edge::internal::SnapshotManifest::load_from_snapshot(unpack_path, None)
             .map_err(ApiError::from)?;
-    let fresh = if snapshot_manifest.is_empty() {        shard::files::clear_data(shard_path).map_err(|err| {
-            ApiError::operation_error(format!("failed to clear shard data: {err}"))
-        })?;
-        shard::files::move_data(unpack_dir, shard_path).map_err(|err| {
-            ApiError::operation_error(format!("failed to move snapshot data into place: {err}"))
-        })?;
-        edge::EdgeShard::load(shard_path, None).map_err(ApiError::from)?
-    } else {
-        edge::EdgeShard::recover_partial_snapshot(
-            shard_path,
-            current,
-            unpack_dir,
-            &snapshot_manifest,
-        )
-        .map_err(ApiError::from)?
-    };
-    if handles::replace(handle, fresh) {
+
+        let shard = slot.as_ref().ok_or_else(ApiError::shard_closed)?;
+        let shard_path = shard.path().to_path_buf();
+        let fresh = if manifest.is_empty() {
+            let config = edge::EdgeConfig::load(unpack_path)
+                .transpose()
+                .map_err(ApiError::from)?;
+            drop(slot.take());
+            restore_full_snapshot(unpack_path, &shard_path, config)?
+        } else {
+            let current = shard.snapshot_manifest().map_err(ApiError::from)?;
+            drop(slot.take());
+            edge::EdgeShard::recover_partial_snapshot(&shard_path, &current, unpack_path, &manifest)
+                .map_err(ApiError::from)?
+        };
+        *slot = Some(fresh);
         Ok(String::new())
-    } else {
-        Err(ApiError::shard_closed())
-    }
+    })
 }
 
-static UNPACK_COUNTER: AtomicU64 = AtomicU64::new(0);
+fn restore_full_snapshot(
+    unpack_path: &Path,
+    shard_path: &Path,
+    config: Option<edge::EdgeConfig>,
+) -> Result<edge::EdgeShard> {
+    shard::files::clear_data(shard_path)
+        .map_err(|err| ApiError::operation_error(format!("failed to clear shard data: {err}")))?;
+    shard::files::move_data(unpack_path, shard_path)
+        .map_err(|err| ApiError::operation_error(format!("failed to move snapshot data into place: {err}")))?;
 
-/// Create a fresh unpack directory under `tmp`, without a tempfile
-/// dependency. Collisions retry with a new counter value.
-fn create_unpack_dir(tmp: &Path) -> Result<PathBuf> {
-    for _ in 0..100 {
-        let dir = tmp.join(format!(
-            "qdrant-edge-unpack-{}-{}",
-            std::process::id(),
-            UNPACK_COUNTER.fetch_add(1, Ordering::Relaxed),
-        ));
-        match std::fs::create_dir(&dir) {
-            Ok(()) => return Ok(dir),
-            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+    if let Some(config) = config {
+        config.save(shard_path).map_err(ApiError::from)?;
+    } else {
+        // Server snapshots have no Edge config. Let the engine infer it from
+        // the restored segments, independently of the replaced shard's config.
+        match std::fs::remove_file(shard_path.join("edge_config.json")) {
+            Ok(()) => {}
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
             Err(err) => {
-                return Err(ApiError::operation_error(format!(
-                    "failed to create snapshot unpack dir: {err}"
-                )));
+                return Err(ApiError::operation_error(format!("failed to remove previous shard config: {err}")));
             }
         }
     }
-    Err(ApiError::operation_error(
-        "failed to create snapshot unpack dir: too many collisions",
-    ))
+    edge::EdgeShard::load(shard_path, None).map_err(ApiError::from)
 }

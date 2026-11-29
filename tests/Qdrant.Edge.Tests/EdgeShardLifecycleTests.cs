@@ -3,6 +3,23 @@ namespace Qdrant.Edge.Tests;
 public sealed class EdgeShardLifecycleTests
 {
     [Fact]
+    public void Create_PathContainingNull_RejectsPathBeforeInterop()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            EdgeShard.Create("shard\0suffix", TestHelpers.FourDimDotConfig()));
+
+        Assert.Equal("path", error.ParamName);
+    }
+
+    [Fact]
+    public void Load_PathContainingNull_RejectsPathBeforeInterop()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => EdgeShard.Load("shard\0suffix"));
+
+        Assert.Equal("path", error.ParamName);
+    }
+
+    [Fact]
     public void Create_WithoutNativeLibrary_ThrowsOperationError()
     {
         if (NativeLoader.IsAvailable)

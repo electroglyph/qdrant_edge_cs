@@ -8,7 +8,7 @@ public static class NativeLoader
     private static readonly Lock Sync = new();
     private static bool _resolverRegistered;
     private static bool _loadAttempted;
-    private static bool _loadSucceeded;
+    private static nint _libraryHandle;
 
     /// <summary>Whether the native library was loaded successfully.</summary>
     public static bool IsAvailable
@@ -16,12 +16,12 @@ public static class NativeLoader
         get
         {
             EnsureLoaded();
-            return _loadSucceeded;
+            return _libraryHandle != nint.Zero;
         }
     }
 
-    /// <summary>Library version synced with ffi/python/amalgamate.py.</summary>
-    public const string ExpectedVersion = "0.13.0";
+    /// <summary>Version of the corresponding C ABI bridge.</summary>
+    public const string ExpectedVersion = "0.14.0";
 
     internal static void EnsureLoaded()
     {
@@ -38,7 +38,8 @@ public static class NativeLoader
                             return nint.Zero;
                         }
 
-                        return ResolveRidLibrary();
+                        EnsureLoaded();
+                        return _libraryHandle;
                     });
                 _resolverRegistered = true;
             }
@@ -49,11 +50,7 @@ public static class NativeLoader
             }
 
             _loadAttempted = true;
-            // Probe with the same RID resolution the DllImport resolver uses.
-            // NativeLibrary.Load does not consult DllImport resolvers, so
-            // asking it to load by bare name would always miss the
-            // runtimes/<rid>/native asset and report a false negative.
-            _loadSucceeded = ResolveRidLibrary() != nint.Zero;
+            _libraryHandle = ResolveRidLibrary();
         }
     }
 
@@ -68,8 +65,8 @@ public static class NativeLoader
             Path.GetDirectoryName(typeof(NativeLoader).Assembly.Location),
             AppContext.BaseDirectory))
         {
-            string candidate = Path.Combine(baseDirectory, relativePath);
-            if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out nint handle))
+            if (NativeLibrary.TryLoad(Path.Combine(baseDirectory, relativePath), out nint handle)
+                || NativeLibrary.TryLoad(Path.Combine(baseDirectory, fileName), out handle))
             {
                 return handle;
             }

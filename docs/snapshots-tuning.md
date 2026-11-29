@@ -17,12 +17,9 @@ files of a flushed shard directory in these examples.
   state). `tmpDir` defaults to the snapshot parent when null.
 - `EdgeShard.UnpackSnapshot(snapshotPath, targetPath)` is static and unpacks
   without a live shard.
-- A failed recovery keeps the shard usable in memory: the C ABI swaps the
-  engine back under the same handle only on success, so a failure leaves
-  the previous engine registered (unlike FFI, which unloads the shard on a
-  failed full recovery after clearing the data directory). Either recovery
-  mode can still leave the on-disk directory half-merged — recover from a
-  full snapshot to return to a known-good state.
+- Archive validation failures keep the shard loaded. Recovery closes the
+  current engine before replacing or merging files. If that step fails, the
+  shard stays unloaded and its directory may need a full restore.
 - `Optimize()` runs segment optimizers and returns `true` when work was
   done. `SetHnswConfig` / `SetVectorHnswConfig` / `SetOptimizersConfig`
   persist tuning changes; `Flush()` persists WAL + segments.
@@ -80,45 +77,26 @@ catch (EdgeException ex)
 The manifest string is opaque: parse it as JSON but do not depend on its
 fields. `tmpDir` null would default to the archive parent.
 
-## Neither recovery mode is atomic; a failed recovery keeps the shard usable
+## Recovering from a snapshot error
 
 ```csharp
-try
-{
-    shard.UpdateFromSnapshot("/nonexistent/snap.tar");
-}
-catch (EdgeException ex)
-{
-    Console.WriteLine($"Bad snapshot fails: {ex.GetType().Name}");
-}
-
 try
 {
     shard.UpdateFromSnapshot(archive);
-    Console.WriteLine("Snapshot applied; partial merges may still leave half-merged state on failure.");
 }
-catch (EdgeException)
+catch (EdgeOperationException ex)
 {
-    Console.WriteLine("Snapshot failed; recover from a full snapshot for a known-good state.");
+    Console.WriteLine(ex.Message);
+    if (shard.IsLoaded)
+    {
+        Console.WriteLine($"Points still available: {shard.Count(new CountRequest())}");
+    }
 }
 ```
 
-A failed recovery leaves the previous engine in place, so the shard stays
-usable in memory; the on-disk directory may still need a full snapshot to
-reach a known-good state:
-
-```csharp
-// After such a failure, the shard is still usable:
-try
-{
-    shard.UpdateFromSnapshot("/nonexistent/snap.tar");
-}
-catch (EdgeException)
-{
-    Console.WriteLine("Snapshot failed; recovering from a full snapshot for a known-good state.");
-}
-Console.WriteLine($"Shard still usable: {shard.Count(new CountRequest { Exact = true })}");
-```
+If recovery closes the shard, unpack a known-good full snapshot into a new
+directory and open it with `EdgeShard.Load`. The original directory can
+contain a mix of restored and previous files.
 
 ## Optimize, setters, and flush discipline
 
@@ -167,9 +145,6 @@ returns empty nearest lists. Cost grows quadratically; keep samples small.
   fields for logic.
 - Assuming a partial merge is atomic: it merges in place; on failure,
   restore from a full snapshot.
-- Calling other ops after a failed recovery and expecting a `ShardClosedException`:
-  the C ABI keeps the previous engine registered, so the shard stays usable
-  in memory; restore from a full snapshot to fix the on-disk state.
 - Using `SearchMatrix` without the experimental opt-in: the call site must
   disable `QDRANT_EDGE_MATRIX` or document the O(n^2) opt-in.
 

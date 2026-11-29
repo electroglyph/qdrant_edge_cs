@@ -55,7 +55,7 @@ public sealed class EdgeShard : IDisposable
     /// <exception cref="EdgeOperationException">When the native library is missing or creation fails.</exception>
     public static EdgeShard Create(string path, EdgeConfig config, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path, nameof(path));
+        ValidateShardPath(path);
         ArgumentNullException.ThrowIfNull(config, nameof(config));
         cancellationToken.ThrowIfCancellationRequested();
         config.Validate();
@@ -69,7 +69,7 @@ public sealed class EdgeShard : IDisposable
     /// <returns>The loaded shard.</returns>
     public static EdgeShard Load(string path, EdgeConfig? config = null, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path, nameof(path));
+        ValidateShardPath(path);
         cancellationToken.ThrowIfCancellationRequested();
         config?.Validate();
         string? configJson = config is null
@@ -145,10 +145,10 @@ public sealed class EdgeShard : IDisposable
     /// <param name="snapshotPath">Snapshot archive path.</param>
     /// <param name="tmpDir">Temporary unpack directory; defaults to the snapshot parent.</param>
     /// <remarks>
-    /// A full recovery replaces data entirely; a partial recovery merges in
-    /// place and is not atomic. A failed recovery keeps the previous engine
-    /// registered, so the shard stays usable; restore from a full snapshot
-    /// to return the on-disk directory to a known-good state.
+    /// A full recovery replaces the data and configuration. Partial recovery
+    /// merges files in place. Archive validation failures leave the shard loaded.
+    /// A failure after closing the engine leaves the shard unloaded and may
+    /// require restoring its directory from a full snapshot.
     /// </remarks>
     public void UpdateFromSnapshot(string snapshotPath, string? tmpDir = null)
     {
@@ -208,22 +208,14 @@ public sealed class EdgeShard : IDisposable
                 return;
             }
 
-            EdgeOperationException? flushError = null;
             try
             {
                 CallNativeLocked("flush", null);
             }
-            catch (EdgeOperationException ex)
+            finally
             {
-                flushError = ex;
-            }
-
-            _handle.Dispose();
-            _handle = null;
-
-            if (flushError is not null)
-            {
-                throw flushError;
+                _handle?.Dispose();
+                _handle = null;
             }
         }
     }
@@ -449,6 +441,15 @@ public sealed class EdgeShard : IDisposable
             ?? throw new EdgeOperationException("engine returned an empty matrix response");
     }
 
+    private static void ValidateShardPath(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (path.Contains('\0'))
+        {
+            throw new ArgumentException("Shard paths cannot contain a null character.", nameof(path));
+        }
+    }
+
     private static EdgeShard CreateCore(string path, string configJson)
     {
         NativeLoader.EnsureLoaded();
@@ -468,9 +469,14 @@ public sealed class EdgeShard : IDisposable
             throw new EdgeOperationException("native qdrant_edge library is not available", ex);
         }
 
-        if (status != QdrantEdgeStatus.Ok || handle == nint.Zero)
+        if (status is not QdrantEdgeStatus.Ok)
         {
             ThrowForStatus(status, "create shard");
+        }
+
+        if (handle == nint.Zero)
+        {
+            throw new EdgeOperationException("create shard: native library returned an empty handle");
         }
 
         return new EdgeShard(new(handle), path);
@@ -495,9 +501,14 @@ public sealed class EdgeShard : IDisposable
             throw new EdgeOperationException("native qdrant_edge library is not available", ex);
         }
 
-        if (status != QdrantEdgeStatus.Ok || handle == nint.Zero)
+        if (status is not QdrantEdgeStatus.Ok)
         {
             ThrowForStatus(status, "load shard");
+        }
+
+        if (handle == nint.Zero)
+        {
+            throw new EdgeOperationException("load shard: native library returned an empty handle");
         }
 
         return new EdgeShard(new(handle), path);
@@ -553,16 +564,28 @@ public sealed class EdgeShard : IDisposable
             throw new EdgeOperationException("native qdrant_edge library is not available", ex);
         }
 
-        string response = responsePtr == nint.Zero
-            ? string.Empty
-            : Marshal.PtrToStringUTF8(responsePtr) ?? string.Empty;
-        FreeResponse(responsePtr);
-        if (status != QdrantEdgeStatus.Ok)
+        try
         {
-            ThrowForStatus(status, method);
-        }
+            if (status is QdrantEdgeStatus.RecoveryFailed or QdrantEdgeStatus.ShardClosed)
+            {
+                string reason = ReadLastError();
+                _handle?.Dispose();
+                _handle = null;
+                throw StatusException(status, method, reason);
+            }
+            else if (status is not QdrantEdgeStatus.Ok)
+            {
+                ThrowForStatus(status, method);
+            }
 
-        return response;
+            return responsePtr == nint.Zero
+                ? string.Empty
+                : Marshal.PtrToStringUTF8(responsePtr) ?? string.Empty;
+        }
+        finally
+        {
+            FreeResponse(responsePtr);
+        }
     }
 
     private void ThrowIfUnloadedLocked()
@@ -573,16 +596,15 @@ public sealed class EdgeShard : IDisposable
         }
     }
 
-    private static void ThrowForStatus(QdrantEdgeStatus status, string method)
+    private static void ThrowForStatus(QdrantEdgeStatus status, string method) =>
+        throw StatusException(status, method, ReadLastError());
+
+    private static EdgeException StatusException(QdrantEdgeStatus status, string method, string reason) => status switch
     {
-        string reason = ReadLastError();
-        throw status switch
-        {
-            QdrantEdgeStatus.ShardClosed => new ShardClosedException(),
-            QdrantEdgeStatus.InvalidArgument => new EdgeInvalidArgumentException($"{method}: {reason}"),
-            _ => new EdgeOperationException($"{method}: {reason}"),
-        };
-    }
+        QdrantEdgeStatus.ShardClosed => new ShardClosedException(),
+        QdrantEdgeStatus.InvalidArgument => new EdgeInvalidArgumentException($"{method}: {reason}"),
+        _ => new EdgeOperationException($"{method}: {reason}"),
+    };
 
     private static string ReadLastError()
     {
