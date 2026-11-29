@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.1
+
+- Deep prefetch chains can contain deep filters without exceeding the JSON
+  limit. The managed serializer and C ABI allow up to 512 JSON containers.
+- The C ABI now includes nested filter wrappers inside formula conditions
+  when enforcing formula size and depth, matching managed validation.
+
 ## 0.14.0
 
 - Snapshot recovery waits for active calls and closes the old engine before

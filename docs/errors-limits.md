@@ -59,8 +59,9 @@ then invalid-argument, then operation.
 | Result counts (`limit`, `offset`, `groups`, `group_size`, `sample_size`, `limit_per_sample`, MMR `candidates_limit`, prefetch `limit`, facet `limit`) | <= 1,048,576 (`EdgeValidation.MaxResultCount`) | `CheckResultCount`; `count`/`retrieve` have no limit |
 | Filter nesting depth | <= 64 (`MaxQueryNestingDepth`) | `Filter.Depth` + `CheckNestingDepth`; leaves 0, wrappers +1 |
 | Prefetch nesting | at most 64 stages per chain | `Prefetch.Validate` |
-| Formula nodes | <= 10,000 (`MaxFormulaNodes`) | `Expression` measure + `CheckExpressionSize` on the actual tree |
-| Formula depth | <= 64 | `Expression.Validate` recomputed depth |
+| Formula nodes | <= 10,000 (`MaxFormulaNodes`) | Counts actual expression nodes, plus the deepest filter branch for each condition |
+| Formula depth | <= 64 | Counts expression levels and nested filter wrappers on the same branch |
+| JSON depth | <= 512 containers | The managed serializer and C ABI apply the transport limit to the complete document |
 | Dense vector dims | 1..=65536 | `CheckVectorSize` |
 | HNSW `M` / `PayloadM` | <= 2048 (`MaxHnswM`) | `HnswIndexConfig.Validate` |
 | HNSW `EfConstruct` | 4..=100000 | `HnswIndexConfig.Validate` |
