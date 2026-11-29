@@ -5,6 +5,19 @@ namespace Qdrant.Edge.Tests;
 public sealed class AuditVectorTests
 {
     [Fact]
+    public void Update_DirectUpsertWithEmptyDenseVector_ThrowsInvalidArgument()
+    {
+        if (!NativeLoader.IsAvailable)
+        {
+            return;
+        }
+
+        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        Point point = new() { Id = PointId.FromNumber(1), Vector = Vector.Single([]) };
+        Assert.Throws<EdgeInvalidArgumentException>(() => shard.Update(new UpsertPointsOperation([point], null, null)));
+    }
+
+    [Fact]
     public void UpsertPoints_EmptyDenseVector_ThrowsInvalidArgument()
     {
         Point point = new()

@@ -922,13 +922,20 @@ mod tests {
     }
 
     #[test]
-    fn parse_prefetch_depth_guard() {
+    fn query_prefetch_stage_limit_counts_the_first_stage() {
         let mut inner = json!({"Limit":1,"Query":null,"Prefetches":[],"Filter":null,"ScoreThreshold":null,"Params":null});
-        for _ in 0..70 {
+        for _ in 1..64 {
             inner =
                 json!({"Limit":1,"Query":null,"Prefetches":[inner],"Filter":null,"ScoreThreshold":null,"Params":null});
         }
-        assert!(parse_prefetch(&inner, 1).is_err());
+        assert!(parse_query_request(&json!({"Limit":1,"Prefetches":[&inner]})).is_ok());
+
+        let extra_stage = json!({"Limit":1,"Prefetches":[inner]});
+        let over_limit = json!({"Limit":1,"Prefetches":[extra_stage]});
+        assert_eq!(
+            parse_query_request(&over_limit).unwrap_err().status,
+            crate::error::STATUS_INVALID_ARGUMENT
+        );
     }
 
     #[test]
