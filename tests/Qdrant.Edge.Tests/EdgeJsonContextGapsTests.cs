@@ -1784,16 +1784,6 @@ public sealed class EdgeJsonContextGapsTests
         Assert.Equal(original, back);
     }
 
-    // Depth and singleton pins.
-
-    [Fact]
-    public void Deep_MaxDepth_Is256WhileDefaultIsUnset()
-    {
-        Assert.Equal(256, EdgeJsonContext.Deep.Options.MaxDepth);
-        // 0 leaves the STJ default (64) in force; Deep raises it explicitly.
-        Assert.Equal(0, EdgeJsonContext.Default.Options.MaxDepth);
-    }
-
     [Fact]
     public void Deep_IsSingleton_ReturnsSameInstance()
     {

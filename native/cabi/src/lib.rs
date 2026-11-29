@@ -316,9 +316,9 @@ mod tests {
     #[test]
     fn json_depth_limit_rejects_overdeep_input() {
         let nested = |depth| format!("{{\"data\":{}0{}}}", "[".repeat(depth), "]".repeat(depth));
-        assert!(parse_object(&nested(255), "test").is_ok());
+        assert!(parse_object(&nested(511), "test").is_ok());
         assert_eq!(
-            parse_object(&nested(256), "test").unwrap_err().status,
+            parse_object(&nested(512), "test").unwrap_err().status,
             STATUS_INVALID_ARGUMENT
         );
     }

@@ -143,11 +143,8 @@ namespace Qdrant.Edge;
 internal sealed partial class EdgeJsonContext : JsonSerializerContext
 {
     /// <summary>
-    /// Context with a raised JSON depth cap (256). <see cref="Default"/> ships
-    /// frozen at the 64-deep default, which a valid 64-deep prefetch/filter
-    /// tree exceeds in JSON terms, so all native-bound JSON goes through here;
-    /// the 64-deep engine cap, not the serializer, decides. Settings mirror
-    /// <see cref="Default"/> via the copy constructor.
+    /// Context with enough JSON depth for a filter inside a deep prefetch.
+    /// The request and C ABI validators enforce the individual tree limits.
     /// </summary>
     internal static EdgeJsonContext Deep => DeepHolder.Value;
 
@@ -158,6 +155,6 @@ internal sealed partial class EdgeJsonContext : JsonSerializerContext
         // Deferred past the type initializer because Default is still null
         // while static field initializers run. The copy constructor reads
         // from the frozen Default options without mutating them.
-        return new(new JsonSerializerOptions(Default.Options) { MaxDepth = 256 });
+        return new(new JsonSerializerOptions(Default.Options) { MaxDepth = 512 });
     }
 }

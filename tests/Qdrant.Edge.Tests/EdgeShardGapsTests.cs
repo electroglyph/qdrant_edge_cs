@@ -702,7 +702,7 @@ public sealed class EdgeShardGapsTests
     public void SerializeRequest_DeepPayload_MapsJsonExceptionToInvalidArgument()
     {
         JsonNode node = new JsonObject();
-        for (int i = 0; i < 300; i++)
+        foreach (int _ in Enumerable.Range(0, 600))
         {
             node = new JsonObject { ["a"] = node };
         }
@@ -711,7 +711,7 @@ public sealed class EdgeShardGapsTests
         UpdateOperation operation = UpdateOperation.UpsertPoints([point]);
         EdgeInvalidArgumentException exception =
             Assert.Throws<EdgeInvalidArgumentException>(() => GuardOnlyShard().Update(operation));
-        Assert.StartsWith("request serialization failed", exception.Message);
+        Assert.IsType<JsonException>(exception.InnerException);
     }
 
     [Fact]

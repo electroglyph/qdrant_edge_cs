@@ -3,9 +3,9 @@ use serde_json::Value;
 
 use crate::error::{ApiError, Result};
 
-/// Match the managed serializer's JSON depth cap. A valid filter or prefetch
-/// uses multiple JSON containers per level and can exceed serde_json's default.
-const MAX_JSON_DEPTH: usize = 256;
+/// Match the managed serializer's cap. A prefetch stage takes two containers,
+/// and each filter wrapper can take four when using minimum-should clauses.
+const MAX_JSON_DEPTH: usize = 512;
 
 pub(crate) fn parse_object(raw: &str, context: &str) -> Result<Value> {
     let value = serde_json::from_str::<Value>(raw)
