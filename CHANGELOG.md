@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.15.0
+
+- Upgraded the embedded Qdrant engine from v1.20.2 to v1.20.3
+  (`0e7061a7`). Use the 0.15.0 native bridge with this managed package.
+- `Fusion.Dbsf(weights)` now weights normalized scores in prefetch order.
+  `Fusion.Dbsf()` still gives each source equal weight.
+- `SearchParams.MaxSparseDims` enables approximate sparse search by keeping
+  the dimensions with the largest absolute query weights. It must be positive
+  and cannot be combined with `Exact = true`.
+- `HnswIndexConfig` now exposes `IndexingAlgorithm` and `IndexingEffort`.
+  **Breaking change** — `EfConstruct` changed from `ulong` to `ulong?`.
+  Recompile callers and handle null when reading the property. When omitted,
+  the engine derives the value from effort. The default remains 100.
+
 ## 0.14.2
 
 - `EdgeShard.UnpackSnapshot` now returns successfully when the native engine
