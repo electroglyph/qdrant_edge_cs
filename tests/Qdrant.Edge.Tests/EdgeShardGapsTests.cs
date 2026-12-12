@@ -736,9 +736,8 @@ public sealed class EdgeShardGapsTests
     [Fact]
     public void SerializeRequest_NaNStartFrom_SurfacesArgumentException()
     {
-        // System.Text.Json rejects non-finite doubles with ArgumentException, which neither
-        // SerializeRequest catch covers — so it propagates unmapped. ScrollRequest.Validate
-        // never inspects OrderBy, letting the value reach serialization.
+        // Invalid scroll cursors must preserve the public exception type even
+        // when validation rejects them before serialization.
         var request = new ScrollRequest
         {
             Limit = 10,
@@ -1042,12 +1041,8 @@ public sealed class EdgeShardGapsTests
     }
 
     [Fact]
-    public void UnpackSnapshot_ManifestLessArchive_ThrowsOperationError()
+    public void UnpackSnapshot_ArchiveWithoutSegments_ThrowsOperationError()
     {
-        // A plain tar extracts but carries no snapshot manifest, so the engine rejects it:
-        // unpack validates snapshot shape, not just tar readability. A manifest-bearing
-        // archive cannot be produced through the CABI (no snapshot-create op), so the
-        // success path stays engine-side only.
         if (!NativeLoader.IsAvailable)
         {
             return;

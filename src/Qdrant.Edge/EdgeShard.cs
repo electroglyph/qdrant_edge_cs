@@ -192,7 +192,10 @@ public sealed class EdgeShard : IDisposable
         }
 
         FreeResponse(responsePtr);
-        ThrowForStatus(status, "unpack snapshot");
+        if (status is not QdrantEdgeStatus.Ok)
+        {
+            ThrowForStatus(status, "unpack snapshot");
+        }
     }
 
     /// <summary>

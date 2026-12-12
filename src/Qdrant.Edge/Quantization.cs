@@ -126,7 +126,7 @@ public sealed record ScalarQuantizationParams
     /// <summary>Scalar type.</summary>
     public required ScalarType Type { get; init; }
 
-    /// <summary>Quantile.</summary>
+    /// <summary>Quantile from 0.5 through 1.0. Omit to use the full value range.</summary>
     public float? Quantile { get; init; }
 
     /// <summary>Memory placement.</summary>

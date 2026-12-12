@@ -73,12 +73,25 @@ public sealed record VectorDataConfig
     /// <summary>Memory placement.</summary>
     public Memory? Memory { get; init; }
 
-    /// <summary>Validates size and HNSW bounds.</summary>
+    /// <summary>Validates size, quantization and HNSW bounds.</summary>
     /// <param name="field">Field name for error messages.</param>
     public void Validate(string field)
     {
         EdgeValidation.CheckVectorSize(field, Size);
-        HnswConfig?.Validate(field);
+        HnswConfig?.Validate(field.Length is 0 ? "default vector" : field);
+        switch (QuantizationConfig)
+        {
+            case ScalarQuantization(null) or ProductQuantization(null) or BinaryQuantization(null) or TurboQuantization(null):
+                throw new EdgeInvalidArgumentException($"{field} requires quantization parameters");
+            case ScalarQuantization({ Quantile: float quantile }):
+                EdgeValidation.CheckFinite(nameof(ScalarQuantizationParams.Quantile), quantile);
+                if (quantile is < 0.5f or > 1f)
+                {
+                    throw new EdgeInvalidArgumentException($"{field} quantile {quantile} must be in [0.5, 1]");
+                }
+
+                break;
+        }
     }
 }
 
@@ -185,6 +198,8 @@ public sealed record EdgeConfig
     /// <exception cref="EdgeInvalidArgumentException">When the config is empty or invalid.</exception>
     public void Validate()
     {
+        ArgumentNullException.ThrowIfNull(VectorData);
+        ArgumentNullException.ThrowIfNull(SparseVectorData);
         if (VectorData.Count is 0 && SparseVectorData.Count is 0)
         {
             throw new EdgeInvalidArgumentException("config must define at least one of vectors or sparse_vectors");
@@ -196,6 +211,17 @@ public sealed record EdgeConfig
             ArgumentNullException.ThrowIfNull(name, nameof(name));
             ArgumentNullException.ThrowIfNull(field, nameof(field));
             field.Validate($"vector field {name}");
+        }
+
+        foreach ((string name, SparseVectorDataConfig field) in SparseVectorData)
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            ArgumentNullException.ThrowIfNull(field);
+            // The engine stores both families in one case-sensitive name space.
+            if (VectorData.Keys.Contains(name, StringComparer.Ordinal))
+            {
+                throw new EdgeInvalidArgumentException($"vector field {name} cannot be both dense and sparse");
+            }
         }
     }
 }

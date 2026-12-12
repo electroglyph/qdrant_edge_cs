@@ -9,7 +9,7 @@ public sealed record SparseVector
     /// <summary>Non-zero values.</summary>
     public required IReadOnlyList<float> Values { get; init; }
 
-    /// <summary>Validates index/value shape and finiteness.</summary>
+    /// <summary>Validates index uniqueness, matching lengths and finite values.</summary>
     /// <exception cref="EdgeInvalidArgumentException">When the shape is invalid.</exception>
     public void Validate()
     {
@@ -18,6 +18,15 @@ public sealed record SparseVector
         if (Indices.Count != Values.Count)
         {
             throw new EdgeInvalidArgumentException($"sparse vector indices ({Indices.Count}) and values ({Values.Count}) must match");
+        }
+
+        HashSet<uint> seen = [with(capacity: Indices.Count)];
+        foreach (uint index in Indices)
+        {
+            if (!seen.Add(index))
+            {
+                throw new EdgeInvalidArgumentException($"sparse vector index {index} occurs more than once");
+            }
         }
 
         foreach (float value in Values)

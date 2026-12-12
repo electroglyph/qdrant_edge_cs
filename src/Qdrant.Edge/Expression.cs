@@ -60,8 +60,8 @@ public abstract record Expression
     {
         ArgumentNullException.ThrowIfNull(condition, nameof(condition));
         condition.Validate();
-        ulong size = 1 + condition.Depth();
         uint depth = 1 + condition.Depth();
+        ulong size = depth;
         EdgeValidation.CheckExpressionSize(size);
         EdgeValidation.CheckNestingDepth("formula", depth);
         return new ConditionExpression(condition) { Size = size, Depth = depth };
@@ -263,133 +263,122 @@ public abstract record Expression
     /// <exception cref="EdgeInvalidArgumentException">When the shape is invalid.</exception>
     public void Validate()
     {
-        (ulong size, uint depth) = MeasureActual();
-        EdgeValidation.CheckExpressionSize(size);
-        EdgeValidation.CheckNestingDepth("formula", depth);
-    }
+        ulong nodes = 0;
+        Visit(this, 1);
 
-    private (ulong Size, uint Depth) MeasureActual() => this switch
-    {
-        ConstantExpression(var value) => ValidateConstant(value),
-        VariableExpression(var name) => ValidateVariable(name),
-        ConditionExpression cond => ValidateCondition(cond.Predicate),
-        GeoDistanceExpression(var origin, var key) => ValidateGeo(origin, key),
-        DatetimeExpression(var value) => ValidateDatetime(value),
-        DatetimeKeyExpression(var key) => ValidateDatetimeKey(key),
-        MultExpression(var factors) => MeasureChildren(factors),
-        SumExpression(var terms) => MeasureChildren(terms),
-        MaxExpression(var operands) => MeasureNonEmpty(operands, "max"),
-        MinExpression(var operands) => MeasureNonEmpty(operands, "min"),
-        NegateExpression(var operand) => MeasureChildren([operand]),
-        DivExpression(var left, var right, var fallback) => ValidateDiv(left, right, fallback),
-        SqrtExpression(var operand) => MeasureChildren([operand]),
-        PowExpression(var basis, var exponent) => MeasureChildren([basis, exponent]),
-        ExpExpression(var operand) => MeasureChildren([operand]),
-        Log10Expression(var operand) => MeasureChildren([operand]),
-        LnExpression(var operand) => MeasureChildren([operand]),
-        AcoshExpression(var operand) => MeasureChildren([operand]),
-        AbsExpression(var operand) => MeasureChildren([operand]),
-        DecayExpression(var kind, var x, var target, var midpoint, var scale) =>
-            ValidateDecay(x, target, midpoint, scale),
-        _ => throw new EdgeInvalidArgumentException("unknown formula expression shape"),
-    };
-
-    private static (ulong Size, uint Depth) ValidateConstant(float value)
-    {
-        EdgeValidation.CheckFinite(nameof(value), value);
-        return (1, 1);
-    }
-
-    private static (ulong Size, uint Depth) ValidateVariable(string name)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name, nameof(name));
-        return (1, 1);
-    }
-
-    private static (ulong Size, uint Depth) ValidateCondition(Condition? predicate)
-    {
-        ArgumentNullException.ThrowIfNull(predicate, nameof(predicate));
-        predicate.Validate();
-        ulong size = 1 + predicate.Depth();
-        uint depth = 1 + predicate.Depth();
-        return (size, depth);
-    }
-
-    private static (ulong Size, uint Depth) ValidateGeo(GeoPoint? origin, string key)
-    {
-        ArgumentNullException.ThrowIfNull(origin, nameof(origin));
-        ArgumentException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        origin.Validate();
-        EdgeValidation.CheckPayloadKey(key);
-        return (1, 1);
-    }
-
-    private static (ulong Size, uint Depth) ValidateDatetime(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value, nameof(value));
-        return (1, 1);
-    }
-
-    private static (ulong Size, uint Depth) ValidateDatetimeKey(string key)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        EdgeValidation.CheckPayloadKey(key);
-        return (1, 1);
-    }
-
-    private static (ulong Size, uint Depth) ValidateDiv(Expression? left, Expression? right, float? fallback)
-    {
-        ArgumentNullException.ThrowIfNull(left, nameof(left));
-        ArgumentNullException.ThrowIfNull(right, nameof(right));
-        if (fallback is float value)
+        void Visit(Expression expression, uint depth)
         {
-            EdgeValidation.CheckFinite(nameof(fallback), value);
+            ArgumentNullException.ThrowIfNull(expression);
+            EdgeValidation.CheckNestingDepth("formula", depth);
+            EdgeValidation.CheckExpressionSize(++nodes);
+
+            switch (expression)
+            {
+                case ConstantExpression(var value):
+                    EdgeValidation.CheckFinite(nameof(value), value);
+                    break;
+                case VariableExpression(var name):
+                    ArgumentException.ThrowIfNullOrWhiteSpace(name);
+                    break;
+                case ConditionExpression { Predicate: var predicate }:
+                    ArgumentNullException.ThrowIfNull(predicate);
+                    predicate.Validate(depth);
+                    nodes += predicate.Depth();
+                    EdgeValidation.CheckExpressionSize(nodes);
+                    break;
+                case GeoDistanceExpression(var origin, var key):
+                    ArgumentNullException.ThrowIfNull(origin);
+                    origin.Validate();
+                    EdgeValidation.CheckPayloadKey(key);
+                    break;
+                case DatetimeExpression(var value):
+                    ArgumentException.ThrowIfNullOrWhiteSpace(value);
+                    break;
+                case DatetimeKeyExpression(var key):
+                    EdgeValidation.CheckPayloadKey(key);
+                    break;
+                case MultExpression(var parts):
+                    VisitChildren(parts, depth);
+                    break;
+                case SumExpression(var parts):
+                    VisitChildren(parts, depth);
+                    break;
+                case MaxExpression(var operands):
+                    VisitChildren(operands, depth, expression.Kind);
+                    break;
+                case MinExpression(var operands):
+                    VisitChildren(operands, depth, expression.Kind);
+                    break;
+                case NegateExpression(var operand):
+                    Visit(operand, depth + 1);
+                    break;
+                case SqrtExpression(var operand):
+                    Visit(operand, depth + 1);
+                    break;
+                case ExpExpression(var operand):
+                    Visit(operand, depth + 1);
+                    break;
+                case Log10Expression(var operand):
+                    Visit(operand, depth + 1);
+                    break;
+                case LnExpression(var operand):
+                    Visit(operand, depth + 1);
+                    break;
+                case AcoshExpression(var operand):
+                    Visit(operand, depth + 1);
+                    break;
+                case AbsExpression(var operand):
+                    Visit(operand, depth + 1);
+                    break;
+                case DivExpression(var left, var right, var fallback):
+                    if (fallback is float valueIfZero)
+                    {
+                        EdgeValidation.CheckFinite(nameof(fallback), valueIfZero);
+                    }
+
+                    Visit(left, depth + 1);
+                    Visit(right, depth + 1);
+                    break;
+                case PowExpression(var basis, var exponent):
+                    Visit(basis, depth + 1);
+                    Visit(exponent, depth + 1);
+                    break;
+                case DecayExpression(_, var x, var target, var midpoint, var scale):
+                    if (midpoint is float mid)
+                    {
+                        EdgeValidation.CheckFinite(nameof(midpoint), mid);
+                    }
+
+                    if (scale is float factor)
+                    {
+                        EdgeValidation.CheckFinite(nameof(scale), factor);
+                    }
+
+                    Visit(x, depth + 1);
+                    if (target is not null)
+                    {
+                        Visit(target, depth + 1);
+                    }
+
+                    break;
+                default:
+                    throw new EdgeInvalidArgumentException("unknown formula expression shape");
+            }
         }
 
-        return MeasureChildren([left, right]);
-    }
-
-    private static (ulong Size, uint Depth) ValidateDecay(Expression? x, Expression? target, float? midpoint, float? scale)
-    {
-        ArgumentNullException.ThrowIfNull(x, nameof(x));
-        if (midpoint is float mid)
+        void VisitChildren(IReadOnlyList<Expression> parts, uint depth, string? nonEmptyOperator = null)
         {
-            EdgeValidation.CheckFinite(nameof(midpoint), mid);
+            ArgumentNullException.ThrowIfNull(parts);
+            if (nonEmptyOperator is not null && parts is [])
+            {
+                throw new EdgeInvalidArgumentException($"{nonEmptyOperator} requires at least one operand");
+            }
+
+            foreach (Expression part in parts)
+            {
+                Visit(part, depth + 1);
+            }
         }
-
-        if (scale is float sc)
-        {
-            EdgeValidation.CheckFinite(nameof(scale), sc);
-        }
-
-        return target is null ? MeasureChildren([x]) : MeasureChildren([x, target]);
-    }
-
-    private static (ulong Size, uint Depth) MeasureChildren(IReadOnlyList<Expression> parts)
-    {
-        ArgumentNullException.ThrowIfNull(parts, nameof(parts));
-        ulong size = 1;
-        uint depth = 1;
-        foreach (Expression part in parts)
-        {
-            ArgumentNullException.ThrowIfNull(part, nameof(part));
-            (ulong childSize, uint childDepth) = part.MeasureActual();
-            size = size >= ulong.MaxValue - childSize ? ulong.MaxValue : size + childSize;
-            depth = Math.Max(depth, childDepth + 1);
-        }
-
-        return (size, depth);
-    }
-
-    private static (ulong Size, uint Depth) MeasureNonEmpty(IReadOnlyList<Expression> parts, string op)
-    {
-        ArgumentNullException.ThrowIfNull(parts, nameof(parts));
-        if (parts is [])
-        {
-            throw new EdgeInvalidArgumentException($"{op} requires at least one operand");
-        }
-
-        return MeasureChildren(parts);
     }
 
     private static (ulong Size, uint Depth) Measure(IReadOnlyList<Expression> parts)
@@ -400,6 +389,7 @@ public abstract record Expression
         {
             ArgumentNullException.ThrowIfNull(part, nameof(part));
             size = size >= ulong.MaxValue - part.Size ? ulong.MaxValue : size + part.Size;
+            EdgeValidation.CheckNestingDepth("formula", part.Depth);
             depth = Math.Max(depth, part.Depth + 1);
         }
 

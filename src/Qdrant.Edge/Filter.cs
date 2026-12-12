@@ -56,6 +56,14 @@ public sealed record FieldCondition
             throw new EdgeInvalidArgumentException("field condition: set either range or datetime_range, not both");
         }
 
+        if (Range is not null)
+        {
+            if (Range.Gt is double gt) EdgeValidation.CheckFinite(nameof(Range.Gt), gt);
+            if (Range.Gte is double gte) EdgeValidation.CheckFinite(nameof(Range.Gte), gte);
+            if (Range.Lt is double lt) EdgeValidation.CheckFinite(nameof(Range.Lt), lt);
+            if (Range.Lte is double lte) EdgeValidation.CheckFinite(nameof(Range.Lte), lte);
+        }
+
         GeoRadius?.Validate();
         GeoPolygon?.Validate();
         if (GeoBoundingBox is not null)
@@ -124,21 +132,19 @@ public abstract record Condition
 
     /// <summary>Measures nesting depth for the 64-deep cap.</summary>
     /// <returns>Nesting depth of this branch.</returns>
-    public uint Depth() => this switch
+    public uint Depth() => Depth(0);
+
+    internal uint Depth(uint depth) => this switch
     {
-        FieldConditionClause => 0,
-        IsEmptyCondition => 0,
-        IsNullCondition => 0,
-        HasIdCondition => 0,
-        HasVectorCondition => 0,
-        SliceCondition => 0,
-        NestedCondition(var key, var filter) => 1 + filter.Depth(),
-        FilterCondition(var filter) => 1 + filter.Depth(),
-        _ => 0,
+        NestedCondition(_, var filter) => filter.Depth(depth + 1),
+        FilterCondition(var filter) => filter.Depth(depth + 1),
+        _ => depth,
     };
 
-    /// <summary>Validates shape (slice bounds, key presence).</summary>
-    public void Validate()
+    /// <summary>Validates shape and nesting depth.</summary>
+    public void Validate() => Validate(0);
+
+    internal void Validate(uint depth)
     {
         switch (this)
         {
@@ -173,11 +179,11 @@ public abstract record Condition
             case NestedCondition(var key, var filter):
                 EdgeValidation.CheckPayloadKey(key);
                 ArgumentNullException.ThrowIfNull(filter, nameof(filter));
-                filter.Validate();
+                filter.Validate(depth + 1);
                 break;
             case FilterCondition(var filter):
                 ArgumentNullException.ThrowIfNull(filter, nameof(filter));
-                filter.Validate();
+                filter.Validate(depth + 1);
                 break;
             default:
                 throw new EdgeInvalidArgumentException("unknown condition shape");
@@ -236,24 +242,29 @@ public sealed record Filter
 
     /// <summary>Measures nesting depth for the 64-deep cap.</summary>
     /// <returns>Maximum branch depth.</returns>
-    public uint Depth()
+    public uint Depth() => Depth(0);
+
+    internal uint Depth(uint depth)
     {
-        uint deepest = 0;
+        EdgeValidation.CheckNestingDepth("filter", depth);
+        uint deepest = depth;
         foreach (Condition condition in AllConditions())
         {
-            deepest = Math.Max(deepest, condition.Depth());
+            deepest = Math.Max(deepest, condition.Depth(depth));
         }
 
         return deepest;
     }
 
     /// <summary>Validates depth and every branch.</summary>
-    public void Validate()
+    public void Validate() => Validate(0);
+
+    internal void Validate(uint depth)
     {
-        EdgeValidation.CheckNestingDepth("filter", Depth());
+        EdgeValidation.CheckNestingDepth("filter", depth);
         foreach (Condition condition in AllConditions())
         {
-            condition.Validate();
+            condition.Validate(depth);
         }
     }
 

@@ -168,7 +168,7 @@ public sealed record QueryBatchRequest
 /// <summary>Scroll request; follow <see cref="ScrollResponse.NextOffset"/> until null.</summary>
 public sealed record ScrollRequest
 {
-    /// <summary>Start offset; null starts from the beginning.</summary>
+    /// <summary>Point ID to start from. For field ordering, use OrderBy.StartFrom instead.</summary>
     public PointId? Offset { get; init; }
 
     /// <summary>Page size.</summary>
@@ -186,12 +186,23 @@ public sealed record ScrollRequest
     /// <summary>Optional order-by.</summary>
     public OrderBy? OrderBy { get; init; }
 
-    /// <summary>Validates the limit cap and filter.</summary>
+    /// <summary>Validates the page limit, pagination options and filter.</summary>
     public void Validate()
     {
         if (Limit is ulong limit)
         {
             EdgeValidation.CheckResultCount("limit", limit);
+        }
+
+        if (OrderBy?.StartFrom is FloatStartFrom(var value) && !double.IsFinite(value))
+        {
+            // Preserve the ArgumentException callers received during JSON serialization.
+            throw new ArgumentException("The scroll start value must be finite.", nameof(OrderBy));
+        }
+
+        if (OrderBy is not null && Offset is not null)
+        {
+            throw new EdgeInvalidArgumentException("Use OrderBy.StartFrom instead of a point offset when ordering by field.");
         }
 
         Filter?.Validate();

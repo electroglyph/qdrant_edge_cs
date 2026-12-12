@@ -101,6 +101,30 @@ public sealed class EdgeShardSnapshotNativeTests
     }
 
     [Fact]
+    public void UnpackSnapshot_FullArchive_RestoresReadablePoints()
+    {
+        if (!NativeLoader.IsAvailable)
+        {
+            return;
+        }
+
+        Point point = TestHelpers.FourDimPoint(17, 3f, 2f, 1f, 0f);
+        string source = TestHelpers.TempDir();
+        using (EdgeShard seed = EdgeShard.Create(source, TestHelpers.FourDimDotConfig()))
+        {
+            seed.Update(UpdateOperation.UpsertPoints([point]));
+        }
+
+        string archive = Path.Combine(TestHelpers.TempDir(), "points.tar");
+        TarFile.CreateFromDirectory(source, archive, includeBaseDirectory: false);
+        string target = Path.Combine(TestHelpers.TempDir(), "restored");
+        EdgeShard.UnpackSnapshot(archive, target);
+
+        using EdgeShard restored = EdgeShard.Load(target);
+        Assert.Equal(point.Id, Assert.Single(restored.Scroll(new()).Records).Id);
+    }
+
+    [Fact]
     public void UnpackSnapshot_MissingPath_Errors()
     {
         if (!NativeLoader.IsAvailable)
