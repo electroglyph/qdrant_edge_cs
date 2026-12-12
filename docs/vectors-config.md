@@ -22,6 +22,12 @@ fresh temp dir per config so incompatible configs do not collide.
   (`Float32`, `Float16`, `Uint8`, `Turbo4`, `Turbo8`, `Turbo16`). `MultiVectorConfig` has one
   comparator (`MaxSim`). `TurboQuantBitSize` has 5 (`Bits1`, `Bits1Point5`,
   `Bits2`, `Bits4`, `Bits8`).
+- `HnswIndexConfig.IndexingAlgorithm` defaults to `Auto`, which allows PiPNN
+  for supported large segments. Set it to `IndexingAlgorithm.Hnsw` to force
+  point-by-point construction. `IndexingEffort` controls graph build quality.
+  With `EfConstruct` unset, `Low`, `Medium` (default), `High` and `XHigh`
+  select HNSW construction scopes of 64, 100, 200 and 400 respectively.
+  An explicit `EfConstruct` overrides that scope.
 - `HnswIndexConfig` bounds: `M`/`PayloadM` <= 2048, `EfConstruct` 4..=100000,
   `MaxIndexingThreads` <= 1024. `OptimizersConfig` bounds: finite
   `DeletedThreshold` in [0, 1] plus `_Kb` fields (`MaxSegmentSizeKb` /

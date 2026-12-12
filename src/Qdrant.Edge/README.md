@@ -14,7 +14,7 @@ The C# package and native bridge are version `0.14.2`. The pinned upstream `ffi`
 
 The engine stays in Rust. `native/cabi/` (`qdrant-edge-cabi`, `cdylib` named
 `qdrant_edge`) exposes the JSON-in/JSON-out C ABI over the engine sources in
-the pinned `third_party/qdrant` submodule (qdrant @ `23065a0b` v1.20.2 — the ABI
+the pinned `third_party/qdrant` submodule (qdrant @ `0e7061a7` v1.20.3 — the ABI
 depends on its engine types, so the pin is load-bearing). Release NuGet
 packages already contain prebuilt engines for all six RIDs — build from
 source only when working on the bridge itself. Clone with

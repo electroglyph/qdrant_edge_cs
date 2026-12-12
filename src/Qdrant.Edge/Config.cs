@@ -6,8 +6,14 @@ public sealed record HnswIndexConfig
     /// <summary>Number of edges per node.</summary>
     public ulong M { get; init; } = 16;
 
-    /// <summary>Search scope during construction.</summary>
-    public ulong EfConstruct { get; init; } = 100;
+    /// <summary>HNSW construction scope. When omitted, the engine derives it from indexing effort.</summary>
+    public ulong? EfConstruct { get; init; }
+
+    /// <summary>Graph construction algorithm. Defaults to automatic selection.</summary>
+    public IndexingAlgorithm? IndexingAlgorithm { get; init; }
+
+    /// <summary>Graph construction effort. Defaults to medium.</summary>
+    public IndexingEffort? IndexingEffort { get; init; }
 
     /// <summary>Full-scan threshold.</summary>
     public ulong FullScanThreshold { get; init; } = 10_000;

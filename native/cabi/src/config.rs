@@ -6,7 +6,7 @@ use segment::types::{
     BinaryQuantizationEncoding as SegmentBinaryEncoding,
     BinaryQuantizationQueryEncoding as SegmentBinaryQueryEncoding,
     CompressionRatio as SegmentCompressionRatio, Distance as SegmentDistance,
-    HnswConfig as SegmentHnswConfig, Memory as SegmentMemory,
+    HnswConfig as SegmentHnswConfig, IndexingAlgorithm, IndexingEffort, Memory as SegmentMemory,
     MultiVectorComparator as SegmentComparator, MultiVectorConfig as SegmentMultiVectorConfig,
     ProductQuantization, ProductQuantizationConfig,
     QuantizationConfig as SegmentQuantizationConfig, ScalarQuantization,
@@ -40,7 +40,7 @@ fn check_hnsw(
     scope: &str,
     m: u64,
     payload_m: Option<u64>,
-    ef_construct: u64,
+    ef_construct: Option<u64>,
     max_indexing_threads: u64,
 ) -> Result<()> {
     if m > MAX_HNSW_M {
@@ -55,7 +55,9 @@ fn check_hnsw(
             )));
         }
     }
-    if ef_construct < MIN_HNSW_EF_CONSTRUCT || ef_construct > MAX_HNSW_EF_CONSTRUCT {
+    if let Some(ef_construct) = ef_construct
+        && !(MIN_HNSW_EF_CONSTRUCT..=MAX_HNSW_EF_CONSTRUCT).contains(&ef_construct)
+    {
         return Err(ApiError::invalid_argument(format!(
             "{scope}: hnsw ef_construct ({ef_construct}) is out of range \
              {MIN_HNSW_EF_CONSTRUCT}..={MAX_HNSW_EF_CONSTRUCT}"
@@ -391,7 +393,21 @@ pub(crate) fn parse_hnsw_config(v: &Value) -> Result<edge::HnswIndexConfig> {
 #[allow(deprecated)]
 fn parse_hnsw_value(v: &Value, scope: &str) -> Result<SegmentHnswConfig> {
     let m = opt_u64(v, scope, "M")?.unwrap_or(16);
-    let ef_construct = opt_u64(v, scope, "EfConstruct")?.unwrap_or(100);
+    let ef_construct = opt_u64(v, scope, "EfConstruct")?;
+    let indexing_algorithm = match opt_u64(v, scope, "IndexingAlgorithm")? {
+        None => None,
+        Some(0) => Some(IndexingAlgorithm::Auto),
+        Some(1) => Some(IndexingAlgorithm::Hnsw),
+        Some(n) => return Err(ApiError::invalid_argument(format!("{scope}: unknown indexing algorithm {n}"))),
+    };
+    let indexing_effort = match opt_u64(v, scope, "IndexingEffort")? {
+        None => None,
+        Some(0) => Some(IndexingEffort::Low),
+        Some(1) => Some(IndexingEffort::Medium),
+        Some(2) => Some(IndexingEffort::High),
+        Some(3) => Some(IndexingEffort::XHigh),
+        Some(n) => return Err(ApiError::invalid_argument(format!("{scope}: unknown indexing effort {n}"))),
+    };
     let full_scan_threshold = opt_u64(v, scope, "FullScanThreshold")?.unwrap_or(10_000);
     let max_indexing_threads = opt_u64(v, scope, "MaxIndexingThreads")?.unwrap_or(0);
     let payload_m = opt_u64(v, scope, "PayloadM")?;
@@ -399,7 +415,9 @@ fn parse_hnsw_value(v: &Value, scope: &str) -> Result<SegmentHnswConfig> {
     check_hnsw(scope, m, payload_m, ef_construct, max_indexing_threads)?;
     Ok(SegmentHnswConfig {
         m: clamp_usize(m),
-        ef_construct: clamp_usize(ef_construct),
+        ef_construct: ef_construct.map(clamp_usize),
+        indexing_algorithm,
+        indexing_effort,
         full_scan_threshold: clamp_usize(full_scan_threshold),
         max_indexing_threads: clamp_usize(max_indexing_threads),
         on_disk: None,
@@ -557,11 +575,23 @@ fn hnsw_to_json(h: &SegmentHnswConfig) -> Value {
         memory,
         payload_m,
         inline_storage: _,
+        indexing_algorithm,
+        indexing_effort,
     } = *h;
     let memory = SegmentMemory::resolve(memory, on_disk.map(SegmentMemory::from_on_disk));
     json!({
         "M": m as u64,
-        "EfConstruct": ef_construct as u64,
+        "EfConstruct": ef_construct,
+        "IndexingAlgorithm": indexing_algorithm.map(|algorithm| match algorithm {
+            IndexingAlgorithm::Auto => 0,
+            IndexingAlgorithm::Hnsw => 1,
+        }),
+        "IndexingEffort": indexing_effort.map(|effort| match effort {
+            IndexingEffort::Low => 0,
+            IndexingEffort::Medium => 1,
+            IndexingEffort::High => 2,
+            IndexingEffort::XHigh => 3,
+        }),
         "FullScanThreshold": full_scan_threshold as u64,
         "MaxIndexingThreads": max_indexing_threads as u64,
         "Memory": opt_memory_to_json(memory),
@@ -641,6 +671,23 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn effort_supplies_construction_scope_unless_overridden() {
+        let low = parse_hnsw_config(&json!({"IndexingEffort": 0})).unwrap();
+        let high = parse_hnsw_config(&json!({"IndexingEffort": 3})).unwrap();
+        assert!(high.ef_construct() > low.ef_construct());
+        let explicit = parse_hnsw_config(&json!({
+            "IndexingEffort": 3, "EfConstruct": low.ef_construct()
+        })).unwrap();
+        assert_eq!(explicit.ef_construct(), low.ef_construct());
+    }
+
+    #[test]
+    fn rejects_unknown_graph_settings() {
+        assert!(parse_hnsw_config(&json!({"IndexingAlgorithm": 7})).is_err());
+        assert!(parse_hnsw_config(&json!({"IndexingEffort": 8})).is_err());
+    }
 
     fn dense_config() -> Value {
         json!({

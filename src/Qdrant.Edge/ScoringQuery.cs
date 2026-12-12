@@ -57,11 +57,17 @@ public abstract record ScoringQuery
                 break;
             case FusionScoringQuery(var fusion):
                 ArgumentNullException.ThrowIfNull(fusion, nameof(fusion));
-                if (fusion is RrfFusion(var k, var weights) && weights is not null)
+                IReadOnlyList<float>? weights = fusion switch
+                {
+                    RrfFusion rrf => rrf.Weights,
+                    DbsfFusion dbsf => dbsf.Weights,
+                    _ => throw new EdgeInvalidArgumentException("unknown fusion shape"),
+                };
+                if (weights is not null)
                 {
                     foreach (float weight in weights)
                     {
-                        EdgeValidation.CheckFinite("rrf weight", weight);
+                        EdgeValidation.CheckFinite("fusion weight", weight);
                     }
                 }
 
@@ -219,4 +225,21 @@ public sealed record SearchParams
 
     /// <summary>Whether to use indexed vectors only.</summary>
     public bool IndexedOnly { get; init; }
+
+    /// <summary>Keep the sparse query dimensions with largest absolute weights. Omit for full precision.</summary>
+    public ulong? MaxSparseDims { get; init; }
+
+    /// <summary>Validates approximate sparse search options.</summary>
+    public void Validate()
+    {
+        if (MaxSparseDims is 0)
+        {
+            throw new EdgeInvalidArgumentException("MaxSparseDims must be positive");
+        }
+
+        if (Exact && MaxSparseDims is not null)
+        {
+            throw new EdgeInvalidArgumentException("MaxSparseDims cannot be combined with Exact");
+        }
+    }
 }

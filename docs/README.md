@@ -25,7 +25,7 @@ assume `using Qdrant.Edge;`, a temp directory from `Path.GetTempPath()`, and a
 The managed package and C ABI are both `0.14.2`
 (`NativeLoader.ExpectedVersion`, `src/Qdrant.Edge/Qdrant.Edge.csproj`). The
 upstream `ffi`/`python` crates are `0.9.0` at the pinned `third_party/qdrant`
-submodule commit (`23065a0b` v1.20.2); resync when `lib/edge/VERSION` lands.
+submodule commit (`0e7061a7` v1.20.3); resync when `lib/edge/VERSION` lands.
 
 ## Primary-page map (every public type has a primary page)
 
@@ -40,7 +40,7 @@ Most types have exactly one primary page; a few cross-cutting types list two
 | `EdgeValidation` (`MaxResultCount`, `MaxQueryNestingDepth`, `MaxFormulaNodes`, `MinVectorSize`, `MaxVectorSize`, `MaxHnswM`, `MinHnswEfConstruct`, `MaxHnswEfConstruct`, `MaxHnswIndexingThreads`) | [`errors-limits.md`](errors-limits.md) (caps table); applied throughout |
 | `EdgeException` (`Reason`), `EdgeInvalidArgumentException`, `EdgeOperationException`, `ShardClosedException` | [`errors-limits.md`](errors-limits.md) |
 | `EdgeConfig`, `VectorDataConfig`, `SparseVectorDataConfig`, `Distance`, `VectorStorageDatatype`, `MultiVectorConfig`, `MultiVectorComparator`, `Memory`, `Modifier` | [`vectors-config.md`](vectors-config.md) |
-| `HnswIndexConfig`, `OptimizersConfig` | [`lifecycle.md`](lifecycle.md) (setters) + [`vectors-config.md`](vectors-config.md) (bounds) |
+| `HnswIndexConfig`, `IndexingAlgorithm`, `IndexingEffort`, `OptimizersConfig` | [`lifecycle.md`](lifecycle.md) (setters) + [`vectors-config.md`](vectors-config.md) (bounds) |
 | `QuantizationConfig` (`Scalar`, `Product`, `Binary`, `Turbo`), `ScalarQuantizationParams`, `ProductQuantizationParams`, `BinaryQuantizationParams`, `TurboQuantizationParams`, `ScalarType`, `CompressionRatio`, `BinaryQuantizationEncoding`, `BinaryQuantizationQueryEncoding`, `TurboQuantBitSize` | [`vectors-config.md`](vectors-config.md) |
 | `PayloadSchemaType`, `PayloadIndexParams` (`Keyword`, `Integer`, `Float`, `Geo`, `Text`, `Bool`, `Datetime`, `Uuid`), `KeywordIndexParams`, `IntegerIndexParams`, `FloatIndexParams`, `GeoIndexParams`, `TextIndexParams`, `BoolIndexParams`, `DatetimeIndexParams`, `UuidIndexParams`, `PayloadIndexInfo` | [`vectors-config.md`](vectors-config.md) (params) + [`writes.md`](writes.md) (create/delete index ops) + [`reads.md`](reads.md) (info readback) |
 | `TokenizerType`, `Language` (30), `SnowballLanguage` (19), `Stopwords` (`CreateLanguage`, `Set`), `LanguageStopwords`, `SetStopwords`, `Stemmer` (`Snowball`, `Disabled`), `SnowballStemmer`, `DisabledStemmer`, `TextScoringType`, `TextScoringParams` | [`vectors-config.md`](vectors-config.md) |

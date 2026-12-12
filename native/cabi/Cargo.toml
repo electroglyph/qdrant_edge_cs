@@ -18,7 +18,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 # Engine sources live in the pinned `third_party/qdrant` submodule
-# (qdrant @ 23065a0b v1.20.2; the C ABI depends on its engine types). A plain
+# (qdrant @ 0e7061a7 v1.20.3; the C ABI depends on its engine types). A plain
 # `git clone --recurse-submodules` provides it; this crate intentionally
 # stays out of the upstream workspace so that repo is untouched.
 edge = { path = "../../third_party/qdrant/lib/edge" }

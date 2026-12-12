@@ -221,6 +221,9 @@ public abstract record Fusion
 
     /// <summary>Distribution-based score fusion.</summary>
     public static Fusion Dbsf() => new DbsfFusion();
+
+    /// <summary>Multiply each prefetch's normalized scores by its corresponding weight.</summary>
+    public static Fusion Dbsf(IReadOnlyList<float>? weights) => new DbsfFusion { Weights = weights };
 }
 
 /// <summary>RRF fusion.</summary>
@@ -229,7 +232,11 @@ public abstract record Fusion
 public sealed record RrfFusion(ulong K, IReadOnlyList<float>? Weights) : Fusion;
 
 /// <summary>DBSF fusion.</summary>
-public sealed record DbsfFusion : Fusion;
+public sealed record DbsfFusion : Fusion
+{
+    /// <summary>Optional weights in prefetch order.</summary>
+    public IReadOnlyList<float>? Weights { get; init; }
+}
 
 /// <summary>Sample strategy.</summary>
 public enum Sample

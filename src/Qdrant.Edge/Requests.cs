@@ -31,6 +31,7 @@ public sealed record Prefetch
             throw new EdgeInvalidArgumentException($"prefetch chains cannot exceed {EdgeValidation.MaxQueryNestingDepth} stages");
         }
 
+        Params?.Validate();
         Filter?.Validate();
         Query?.Validate();
         if (ScoreThreshold is float threshold)
@@ -84,6 +85,7 @@ public sealed record SearchRequest
             EdgeValidation.CheckResultCount("offset", offset);
         }
 
+        Params?.Validate();
         Filter?.Validate();
         if (ScoreThreshold is float threshold)
         {
@@ -131,6 +133,7 @@ public sealed record QueryRequest
             EdgeValidation.CheckResultCount("offset", offset);
         }
 
+        Params?.Validate();
         Filter?.Validate();
         foreach (Prefetch prefetch in Prefetches)
         {

@@ -64,7 +64,8 @@ then invalid-argument, then operation.
 | JSON depth | <= 512 containers | The managed serializer and C ABI apply the transport limit to the complete document |
 | Dense vector dims | 1..=65536 | `CheckVectorSize` |
 | HNSW `M` / `PayloadM` | <= 2048 (`MaxHnswM`) | `HnswIndexConfig.Validate` |
-| HNSW `EfConstruct` | 4..=100000 | `HnswIndexConfig.Validate` |
+| Sparse query `MaxSparseDims` | Positive when set, incompatible with exact search | `SearchParams.Validate` |
+| HNSW `EfConstruct` | 4..=100000 when set | `HnswIndexConfig.Validate` |
 | HNSW `MaxIndexingThreads` | <= 1024 | `HnswIndexConfig.Validate` |
 | Optimizer `DeletedThreshold` | finite, [0, 1] | `OptimizersConfig.Validate` |
 | Geo lat / lon | [-90, 90] / [-180, 180], finite | `CheckGeoPoint` |
@@ -74,7 +75,7 @@ then invalid-argument, then operation.
 | `FieldCondition` | exactly one predicate | `FieldCondition.Validate` |
 | `IntegerIndexParams` | not (`Lookup: false` + `Range: false`) | `IntegerIndexParams.Validate` |
 | Sparse lengths | `Indices.Count == Values.Count` | `SparseVector.Validate` |
-| Floats (dense, multi-dense, sparse, and named vector values; feedback scores and coefficients; RRF weights; MMR lambda; decay scale/midpoint; div fallback; float order-by start-from; geo point/radius; score thresholds) | finite (no NaN/±Inf) | `CheckFinite` |
+| Floats (dense, multi-dense, sparse, and named vector values; feedback scores and coefficients; RRF and DBSF weights; MMR lambda; decay scale/midpoint; div fallback; float order-by start-from; geo point/radius; score thresholds) | finite (no NaN/±Inf) | `CheckFinite` |
 
 ## One failing example per row (with exception type)
 
@@ -224,7 +225,7 @@ surface as `EdgeInvalidArgumentException` (never raw `JsonException`).
   `FieldsWithPayload`, `ExcludeWithPayload`); Python uses
   `bool | string[] | PayloadSelector`. `WithVector` is `Bool`/`Names`;
   Python uses `bool | string[]` ([`reads.md`](reads.md)).
-- `SearchParams` is exactly `{ HnswEf, Exact, IndexedOnly }`; Python adds
+- `SearchParams` exposes `HnswEf`, `Exact`, `IndexedOnly` and `MaxSparseDims`. Python adds
   `quantization`/`acorn`/`idf` ([`queries.md`](queries.md)).
 - `SnapshotManifest()` returns a JSON string; Python returns a dict
   ([`snapshots-tuning.md`](snapshots-tuning.md)).

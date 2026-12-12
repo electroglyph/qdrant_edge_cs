@@ -1,7 +1,7 @@
 # Queries
 
-Purpose: `Query` variants, `ScoringQuery` modes, prefetch chains, and the
-3-field `SearchParams`. Filter syntax lives in [`filters.md`](filters.md); formula operand
+Purpose: `Query` variants, `ScoringQuery` modes, prefetch chains, and
+`SearchParams`. Filter syntax lives in [`filters.md`](filters.md); formula operand
 details that touch geo/datetime live in [`geo-datetime.md`](geo-datetime.md).
 
 Prerequisites: 4-dim `Distance.Dot` shard. `queryVec`, `vecA`, and `vecB`
@@ -16,8 +16,9 @@ below are 4-dim float arrays.
   `CreateFusion`, `CreateOrderBy`, `Formula`, `Mmr` (a variant, not a
   standalone class), `CreateSample`, `CreateText` (BM25 over a scoring text
   index).
-- `Fusion.Rrf(k, weights?)` takes an optional per-source weight list;
-  `Fusion.Dbsf()` takes none. RRF weights must be finite when present.
+- `Fusion.Rrf(k, weights)` and `Fusion.Dbsf(weights)` accept optional finite
+  weights in prefetch order. DBSF multiplies each source's normalized scores
+  by its weight before summing. Missing DBSF weights default to 1.
 - `OrderBy` sorts by a payload key with optional `Direction` and `StartFrom`
   (`IntegerStartFrom(long)`, `FloatStartFrom(double, finite only)`,
   `DatetimeStartFrom(string RFC3339)`). Ordered hits expose `OrderValue`
@@ -26,9 +27,8 @@ below are 4-dim float arrays.
   at 1,048,576. `Sample` has only `Random`.
 - `Formula` takes an `Expression` plus optional `Defaults` variables (never
   validated; `$score` is the standard variable).
-- `Prefetch` chains nest with `Prefetches`; depth is capped at 64 (base 0).
-  `SearchParams` is exactly `{ HnswEf, Exact, IndexedOnly }`; quantization,
-  acorn, and idf knobs are Python-only.
+- `Prefetch` chains nest with `Prefetches` and support up to 64 stages.
+  `SearchParams` exposes `HnswEf`, `Exact`, `IndexedOnly` and `MaxSparseDims`.
 
 ## Nearest, Recommend (both strategies + default), Discover, Context, Feedback
 
@@ -72,7 +72,7 @@ foreach (Query each in (Query[])[nearest, recommendDefault, recommendBest, recom
 ```csharp
 ScoringQuery rrf = ScoringQuery.CreateFusion(Fusion.Rrf(60));
 ScoringQuery weightedRrf = ScoringQuery.CreateFusion(Fusion.Rrf(2, [3.0f, 1.0f]));
-ScoringQuery dbsf = ScoringQuery.CreateFusion(Fusion.Dbsf());
+ScoringQuery dbsf = ScoringQuery.CreateFusion(Fusion.Dbsf([0.7f, 0.3f]));
 
 RrfFusion rrfRecord = new(60, null);
 DbsfFusion dbsfRecord = new();
@@ -212,9 +212,11 @@ QueryRequest chained = new()
 Console.WriteLine($"Prefetch chain hits: {shard.Query(chained).Count}");
 ```
 
-A 65-deep chain validates (depths 0..64); 66 fails client-side with
-`EdgeInvalidArgumentException`. `SearchParams` carries only the three FFI
-fields; `HnswEf` has no client-side range check.
+A 65th prefetch stage raises `EdgeInvalidArgumentException`.
+For approximate sparse search, set `Params = new SearchParams { MaxSparseDims = 32 }`
+on a search, query or prefetch to retain the 32 largest query weights by
+absolute value. A smaller limit can trade recall for speed. Omit the limit
+to use all dimensions. Zero and combinations with `Exact = true` are invalid.
 
 ## Text queries (BM25 over a scoring text index)
 
@@ -242,7 +244,7 @@ must have a scoring text index; otherwise the engine rejects the query.
   C# uses `Recommend` + `RecommendStrategy`, `Lambda`, and the variant
   factory (see [`errors-limits.md`](errors-limits.md)).
 - Putting quantization/acorn/idf knobs on `SearchParams`: they are
-  Python-only; C# accepts only `HnswEf`/`Exact`/`IndexedOnly`.
+  Python-only.
 - Building a formula larger than 10,000 nodes: compose fails fast with
   `EdgeInvalidArgumentException` before any native call.
 

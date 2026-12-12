@@ -411,40 +411,25 @@ pub(crate) fn parse_scoring_query(v: &Value) -> Result<edge::ScoringQuery> {
 
 fn parse_fusion(v: &Value) -> Result<edge::Fusion> {
     const CTX: &str = "fusion";
+    let weights = match field(v, "Weights") {
+        None | Some(Value::Null) => None,
+        Some(raw) => {
+            let items = raw.as_array().ok_or_else(|| {
+                ApiError::invalid_argument("fusion weights must be an array")
+            })?;
+            let mut out = Vec::with_capacity(items.len());
+            for (pos, item) in items.iter().enumerate() {
+                out.push(OrderedFloat(as_f32(item, CTX, &format!("Weights[{pos}]"))?));
+            }
+            Some(out)
+        }
+    };
     match kind(v, CTX)? {
         "rrf" => {
             let k = clamp_usize(as_u64(required(v, "K", CTX)?, CTX, "K")?);
-            let weights = match field(v, "Weights") {
-                None | Some(Value::Null) => None,
-                Some(raw) => {
-                    let items = raw.as_array().ok_or_else(|| {
-                        ApiError::invalid_argument(format!(
-                            "{CTX} field \"Weights\" must be an array"
-                        ))
-                    })?;
-                    let mut out = Vec::with_capacity(items.len());
-                    for (pos, item) in items.iter().enumerate() {
-                        let number = item.as_f64().ok_or_else(|| {
-                            ApiError::invalid_argument(format!(
-                                "{CTX} weight at index {pos} must be a number"
-                            ))
-                        })?;
-                        if !number.is_finite()
-                            || number > f64::from(f32::MAX)
-                            || number < -f64::from(f32::MAX)
-                        {
-                            return Err(ApiError::invalid_argument(format!(
-                                "RRF weight at index {pos} must be finite"
-                            )));
-                        }
-                        out.push(OrderedFloat(number as f32));
-                    }
-                    Some(out)
-                }
-            };
             Ok(edge::Fusion::Rrf { k, weights })
         }
-        "dbsf" => Ok(edge::Fusion::Dbsf),
+        "dbsf" => Ok(edge::Fusion::Dbsf { weights }),
         unknown => Err(ApiError::invalid_argument(format!(
             "{CTX} has unknown kind {unknown:?}"
         ))),
@@ -580,9 +565,17 @@ fn parse_start_from(v: &Value) -> Result<Option<edge::StartFrom>> {
 
 fn parse_search_params(v: &Value) -> Result<edge::SearchParams> {
     const CTX: &str = "search params";
+    let exact = opt_bool(v, CTX, "Exact")?.unwrap_or(false);
+    let max_sparse_dims = opt_u64(v, CTX, "MaxSparseDims")?.map(clamp_usize);
+    if max_sparse_dims == Some(0) || (exact && max_sparse_dims.is_some()) {
+        return Err(ApiError::invalid_argument(
+            "MaxSparseDims must be positive and cannot be combined with Exact",
+        ));
+    }
     Ok(edge::SearchParams {
         hnsw_ef: opt_u64(v, CTX, "HnswEf")?.map(clamp_usize),
-        exact: opt_bool(v, CTX, "Exact")?.unwrap_or(false),
+        exact,
+        max_sparse_dims,
         quantization: None,
         indexed_only: opt_bool(v, CTX, "IndexedOnly")?.unwrap_or(false),
         acorn: None,
@@ -805,6 +798,17 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn sparse_search_rejects_invalid_dimension_limits() {
+        assert!(parse_search_params(&json!({"MaxSparseDims": 0})).is_err());
+        assert!(parse_search_params(&json!({"MaxSparseDims": 2, "Exact": true})).is_err());
+    }
+
+    #[test]
+    fn dbsf_rejects_out_of_range_weights() {
+        assert!(parse_fusion(&json!({"kind": "dbsf", "Weights": [1e100]})).is_err());
+    }
 
     fn parse(raw: &str) -> Value {
         serde_json::from_str(raw).expect("test JSON is valid")
