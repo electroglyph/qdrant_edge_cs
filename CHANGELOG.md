@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.2
+
+- `EdgeShard.UnpackSnapshot` now returns successfully when the native engine
+  extracts a valid archive. The restored shard can be opened with `Load`.
+- Filter and formula validation checks depth during traversal so cyclic
+  inputs fail without overflowing the stack. Formula validation stops as
+  soon as the node limit is exceeded.
+- Managed validation rejects duplicate sparse indices, non-finite numeric
+  range bounds and non-finite scroll cursors. Field-ordered scrolling
+  rejects point offsets. Use `OrderBy.StartFrom` to resume.
+- The unnamed vector accepts HNSW settings during direct validation.
+  Configuration checks reject missing vector maps, missing sparse or
+  quantization settings, and names shared by dense and sparse vectors.
+  Scalar quantiles must be finite and between 0.5 and 1.0 inclusive.
+
 ## 0.14.1
 
 - Deep prefetch chains can contain deep filters without exceeding the JSON

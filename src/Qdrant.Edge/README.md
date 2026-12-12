@@ -1,7 +1,7 @@
 # Qdrant.Edge (qdrant_edge_cs)
 
 Idiomatic C# interface for `qdrant_edge` (embedded single-shard vector search).
-The C# package and native bridge are version `0.14.1`. The pinned upstream `ffi` and `python` crates are version `0.9.0`.
+The C# package and native bridge are version `0.14.2`. The pinned upstream `ffi` and `python` crates are version `0.9.0`.
 
 ## Layout
 
