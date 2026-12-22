@@ -13,8 +13,8 @@ name: publish
 # not match the bound policy.
 #
 # The package ships prebuilt native engines: build-native compiles the
-# qdrant-edge-cabi cdylib once per RID (native runners everywhere except
-# win-arm64, which cross-compiles with the VS ARM64 tools) and the publish
+# qdrant-edge-cabi cdylib once per RID (Windows and macOS cross-compile
+# their ARM64 libraries on x64 runners) and the publish
 # job embeds them as NuGet runtimes/ assets, so consumers need no Rust
 # toolchain. NativeLoader probes exactly that layout.
 on:
@@ -39,11 +39,8 @@ jobs:
             target: aarch64-unknown-linux-gnu
             rid: linux-arm64
             lib: libqdrant_edge.so
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            rid: osx-arm64
-            lib: libqdrant_edge.dylib
-          - os: macos-latest
+          # Build both Apple targets without queuing for hosted ARM64 capacity.
+          - os: macos-26-intel
             target: x86_64-apple-darwin
             rid: osx-x64
             lib: libqdrant_edge.dylib
@@ -62,7 +59,7 @@ jobs:
           submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.rid == 'osx-x64' && 'x86_64-apple-darwin,aarch64-apple-darwin' || matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: native/cabi
@@ -77,16 +74,24 @@ jobs:
           $msvc = (Get-ChildItem "$vs\VC\Tools\MSVC" | Sort-Object Name -Descending | Select-Object -First 1).FullName
           Add-Content $env:GITHUB_PATH "$msvc\bin\HostX64\ARM64"
       - name: Build cdylib
-        run: cargo build -p qdrant-edge-cabi --release --manifest-path native/cabi/Cargo.toml --target ${{ matrix.target }}
+        run: cargo build --locked -p qdrant-edge-cabi --release --manifest-path native/cabi/Cargo.toml --target ${{ matrix.target }}
       - name: Stage RID asset
         shell: bash
         run: |
           mkdir -p dist/${{ matrix.rid }}/native
           cp "native/cabi/target/${{ matrix.target }}/release/${{ matrix.lib }}" "dist/${{ matrix.rid }}/native/"
-      - uses: actions/upload-artifact@v5
+      - name: Build and verify both macOS architectures
+        if: matrix.rid == 'osx-x64'
+        run: |
+          cargo build --locked -p qdrant-edge-cabi --release --manifest-path native/cabi/Cargo.toml --target aarch64-apple-darwin
+          mkdir -p dist/osx-arm64/native
+          cp native/cabi/target/aarch64-apple-darwin/release/libqdrant_edge.dylib dist/osx-arm64/native/
+          lipo dist/osx-x64/native/libqdrant_edge.dylib -verify_arch x86_64
+          lipo dist/osx-arm64/native/libqdrant_edge.dylib -verify_arch arm64
+      - uses: actions/upload-artifact@v7
         with:
           name: native-${{ matrix.rid }}
-          path: dist/${{ matrix.rid }}/native/${{ matrix.lib }}
+          path: dist/
           if-no-files-found: error
 
   publish:
@@ -97,22 +102,25 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 11.0.x
-      - name: Release test gate
-        run: dotnet test Qdrant.Edge.sln -c Release
       - name: Download native RID assets
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           pattern: native-*
-          path: /tmp/native-assets
-      - name: Stage runtimes for pack
+          path: runtimes
+          merge-multiple: true
+      - name: Verify all six native libraries
         run: |
-          for d in /tmp/native-assets/native-*/; do
-            rid="${d%/}"
-            rid="${rid##*native-}"
-            mkdir -p "runtimes/$rid/native"
-            cp "$d"* "runtimes/$rid/native/"
+          for asset in runtimes/linux-{x64,arm64}/native/libqdrant_edge.so \
+                       runtimes/osx-{x64,arm64}/native/libqdrant_edge.dylib \
+                       runtimes/win-{x64,arm64}/native/qdrant_edge.dll; do
+            test -s "$asset" || { echo "::error::Missing or empty $asset"; exit 1; }
           done
-          find runtimes -type f | sort
+      - name: Release test gate
+        run: |
+          test_dir=tests/Qdrant.Edge.Tests/bin/Release/net11.0/runtimes/linux-x64/native
+          mkdir -p "$test_dir"
+          cp runtimes/linux-x64/native/libqdrant_edge.so "$test_dir/"
+          dotnet test Qdrant.Edge.sln -c Release --logger "console;verbosity=normal"
       - name: Pack the library
         run: dotnet pack src/Qdrant.Edge/Qdrant.Edge.csproj -c Release --no-build -o ./nupkg
       - name: NuGet login (temporary API key)
