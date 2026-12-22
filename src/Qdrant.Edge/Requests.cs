@@ -109,6 +109,9 @@ public sealed record QueryRequest
     /// <summary>Prefetch stages.</summary>
     public IReadOnlyList<Prefetch> Prefetches { get; init; } = [];
 
+    /// <summary>Return each hit’s scores before fusion or rescoring.</summary>
+    public bool WithPrefetchScores { get; init; }
+
     /// <summary>Optional vector selector.</summary>
     public WithVector? WithVector { get; init; }
 

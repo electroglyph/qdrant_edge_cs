@@ -2363,11 +2363,10 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        // The manifest is a flat map from segment id to segment entry
-        // (segment_id, segment_version, file_versions); file order is not pinned.
         using EdgeShard shard = SeedThree(out _);
         JsonObject manifest = (JsonObject)JsonNode.Parse(shard.SnapshotManifest())!;
-        KeyValuePair<string, JsonNode?> entry = Assert.Single(manifest);
+        JsonObject segments = Assert.IsType<JsonObject>(manifest["segments"]);
+        KeyValuePair<string, JsonNode?> entry = Assert.Single(segments);
         Assert.Equal(entry.Key, entry.Value!["segment_id"]!.GetValue<string>());
         Assert.NotNull(entry.Value!["segment_version"]);
         Assert.IsType<JsonObject>(entry.Value!["file_versions"]);

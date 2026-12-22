@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0
+
+- Updated the embedded Qdrant engine to v1.21.0 (`59dc45d1`). Pair this
+  managed package with the 0.16.0 native bridge.
+- Set `QueryRequest.WithPrefetchScores` to read each hit's scores before
+  fusion or rescoring through `ScoredPoint.Prefetch`.
+- Snapshot manifest JSON now groups segment entries under `segments`.
+- Sparse vector fields now reject Turbo4, Turbo8 and Turbo16 storage.
+
 ## 0.15.0
 
 - Upgraded the embedded Qdrant engine from v1.20.2 to v1.20.3

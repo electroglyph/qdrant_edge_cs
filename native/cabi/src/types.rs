@@ -406,6 +406,16 @@ pub(crate) fn group_id_to_json(id: &SegmentGroupId) -> Value {
     }
 }
 
+fn prefetch_to_json(results: &segment::types::PrefetchResults) -> Value {
+    Value::Array(results.iter().map(|result| match result {
+        None => Value::Null,
+        Some(hit) => json!({
+            "Score": hit.score,
+            "Prefetch": hit.prefetch.as_ref().map(prefetch_to_json),
+        }),
+    }).collect())
+}
+
 /// Serialize an engine scored point to the C# `ScoredPoint` shape. Payload and
 /// vector travel as embedded JSON strings, null when not requested.
 pub(crate) fn scored_point_to_json(p: &SegmentScoredPoint) -> Value {
@@ -413,6 +423,7 @@ pub(crate) fn scored_point_to_json(p: &SegmentScoredPoint) -> Value {
         "Id": point_id_to_json(&p.id),
         "Version": p.version,
         "Score": p.score,
+        "Prefetch": p.prefetch.as_ref().map(prefetch_to_json),
         "Payload": p.payload.as_ref().map(payload_to_string).map(Value::from).unwrap_or(Value::Null),
         "Vector": p.vector.as_ref().map(vector_to_string).map(Value::from).unwrap_or(Value::Null),
         "OrderValue": p.order_value.as_ref().map(order_value_to_json).unwrap_or(Value::Null),
@@ -647,6 +658,7 @@ mod tests {
             shard_key: None,
             order_value: Some(SegmentOrderValue::Int(9)),
             location: None,
+            prefetch: None,
         };
         let out = scored_point_to_json(&point);
         assert_eq!(out["Id"], json!({"kind": "num", "Value": 7}));

@@ -159,12 +159,16 @@ fn parse_sparse_data_map(v: &Value) -> Result<HashMap<String, edge::EdgeSparseVe
 #[allow(deprecated)]
 fn parse_sparse_field(name: &str, v: &Value) -> Result<edge::EdgeSparseVectorParams> {
     let ctx = format!("sparse vector field {name:?}");
+    let datatype = opt_datatype(v, &ctx, "Datatype")?;
+    if let Some(kind @ (SegmentDatatype::Turbo4 | SegmentDatatype::Turbo8 | SegmentDatatype::Turbo16)) = datatype {
+        return Err(ApiError::invalid_argument(format!("{ctx} does not support {kind:?}")));
+    }
     Ok(edge::EdgeSparseVectorParams {
         full_scan_threshold: opt_u64(v, &ctx, "FullScanThreshold")?.map(clamp_usize),
         on_disk: None,
         memory: opt_memory(v, &ctx, "Memory")?,
         modifier: opt_modifier(v, &ctx)?,
-        datatype: opt_datatype(v, &ctx, "Datatype")?,
+        datatype,
     })
 }
 
@@ -811,6 +815,13 @@ mod tests {
         let v = json!({"VectorData": {"": {"Size": 4, "Distance": 2}}, "WalEnabled": 1});
         let err = parse_edge_config(&v).unwrap_err();
         assert!(err.message.contains("WalEnabled"), "{err:?}");
+    }
+
+    #[test]
+    fn sparse_fields_reject_turbo_storage() {
+        for datatype in 3..=5 {
+            assert!(parse_sparse_field("terms", &json!({"Datatype": datatype})).is_err());
+        }
     }
 
     #[test]

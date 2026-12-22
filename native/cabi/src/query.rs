@@ -41,6 +41,7 @@ pub(crate) fn parse_query_request(v: &Value) -> Result<edge::QueryRequest> {
         params: opt_params(v)?,
         with_vector: with_vector_or_default(v)?,
         with_payload: with_payload_or_default(v)?,
+        with_prefetch_scores: opt_bool(v, CTX, "WithPrefetchScores")?.unwrap_or(false).into(),
     })
 }
 
@@ -999,6 +1000,7 @@ mod tests {
             shard_key: None,
             order_value: None,
             location: None,
+            prefetch: None,
         };
         let list = scored_list_to_json(vec![hit.clone()]);
         assert_eq!(list[0]["Id"], json!({"kind":"num","Value":7}));

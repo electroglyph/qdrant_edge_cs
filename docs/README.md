@@ -1,4 +1,4 @@
-# Qdrant.Edge documentation (v0.15.0, `net11.0`)
+# Qdrant.Edge documentation (v0.16.0, `net11.0`)
 
 Purpose: task-oriented guides for the `Qdrant.Edge` managed binding with
 copy-pasteable C# examples. The XML doc comments on the public API remain the
@@ -22,10 +22,10 @@ assume `using Qdrant.Edge;`, a temp directory from `Path.GetTempPath()`, and a
 9. [`snapshots-tuning.md`](snapshots-tuning.md) — snapshots, `Optimize`, tuning, `SearchMatrix`.
 10. [`errors-limits.md`](errors-limits.md) — exceptions, caps, FFI-vs-Python divergences, v2 gaps.
 
-The managed package and C ABI are both `0.15.0`
+The managed package and C ABI are both `0.16.0`
 (`NativeLoader.ExpectedVersion`, `src/Qdrant.Edge/Qdrant.Edge.csproj`). The
 upstream `ffi`/`python` crates are `0.9.0` at the pinned `third_party/qdrant`
-submodule commit (`0e7061a7` v1.20.3); resync when `lib/edge/VERSION` lands.
+submodule commit (`59dc45d1` v1.21.0); resync when `lib/edge/VERSION` lands.
 
 ## Primary-page map (every public type has a primary page)
 
@@ -49,7 +49,7 @@ Most types have exactly one primary page; a few cross-cutting types list two
 | `UpdateOperation` (all 20 factories) + operation records (`UpsertPointsOperation`, `DeletePointsOperation`, `DeletePointsByFilterOperation`, `UpdateVectorsOperation`, `DeleteVectorsByFilterOperation`, `DeleteVectorsOperation`, `SetPayloadOperation`, `SetPayloadByFilterOperation`, `OverwritePayloadOperation`, `OverwritePayloadByFilterOperation`, `DeletePayloadOperation`, `DeletePayloadByFilterOperation`, `ClearPayloadOperation`, `ClearPayloadByFilterOperation`, `CreateFieldIndexOperation`, `CreateFieldIndexWithParamsOperation`, `DeleteFieldIndexOperation`, `CreateDenseVectorOperation`, `CreateSparseVectorOperation`, `DeleteVectorNameOperation`), `UpdateMode` (`Upsert`, `InsertOnly`, `UpdateOnly`) | [`writes.md`](writes.md) |
 | `ScoredPoint`, `Record`, `OrderValue` (`Int`, `Float`), `IntOrderValue`, `FloatOrderValue` | [`reads.md`](reads.md) |
 | `WithPayload` (`Bool`, `CreateFields`, `Exclude`), `BoolWithPayload`, `FieldsWithPayload`, `ExcludeWithPayload`, `WithVector` (`Bool`, `CreateNames`), `BoolWithVector`, `NamesWithVector` | [`reads.md`](reads.md) |
-| `SearchRequest`, `QueryRequest`, `Prefetch`, `QueryBatchRequest`, `ScrollRequest`, `ScrollResponse`, `RetrieveRequest`, `CountRequest`, `FacetRequest`, `FacetHit`, `FacetResponse`, `GroupRequest`, `Group`, `GroupId` (`StringGroupId`, `UInt64GroupId`, `Int64GroupId`), `ShardInfo`, `SearchMatrixRequest`, `SearchMatrixResponse`, `SearchParams` | [`reads.md`](reads.md) (shapes) + [`queries.md`](queries.md) (prefetch/params) + [`snapshots-tuning.md`](snapshots-tuning.md) (`SearchMatrix`) |
+| `SearchRequest`, `QueryRequest`, `Prefetch`, `PrefetchResult`, `QueryBatchRequest`, `ScrollRequest`, `ScrollResponse`, `RetrieveRequest`, `CountRequest`, `FacetRequest`, `FacetHit`, `FacetResponse`, `GroupRequest`, `Group`, `GroupId` (`StringGroupId`, `UInt64GroupId`, `Int64GroupId`), `ShardInfo`, `SearchMatrixRequest`, `SearchMatrixResponse`, `SearchParams` | [`reads.md`](reads.md) (shapes) + [`queries.md`](queries.md) (prefetch/params) + [`snapshots-tuning.md`](snapshots-tuning.md) (`SearchMatrix`) |
 | `Query` (`Nearest`, `Recommend`, `Discover`, `CreateContext`, `CreateFeedback`), `NearestQuery`, `RecommendQuery`, `DiscoverQuery`, `ContextQuery`, `FeedbackQuery`, `RecommendStrategy` (`BestScore`, `SumScores`), `ContextPair`, `FeedbackItem`, `FeedbackCoefficients` | [`queries.md`](queries.md) |
 | `ScoringQuery` (`CreateVector`, `CreateFusion`, `CreateOrderBy`, `Formula`, `Mmr`, `CreateSample`, `CreateText`), `VectorScoringQuery`, `FusionScoringQuery`, `OrderByScoringQuery`, `FormulaScoringQuery`, `MmrScoringQuery`, `SampleScoringQuery`, `TextScoringQuery`, `TextQueryScoring` (`Bm25`), `Bm25TextScoring`, `Bm25Params`, `Fusion` (`Rrf`, `Dbsf`), `RrfFusion`, `DbsfFusion`, `Sample` (`Random`), `OrderBy`, `StartFrom` (`IntegerStartFrom`, `FloatStartFrom`, `DatetimeStartFrom`), `Direction` (`Asc`, `Desc`), `DecayKind` (`Lin`, `Gauss`, `Exp`) | [`queries.md`](queries.md) |
 | `Expression` (all 20 factories) + expression records (`ConstantExpression`, `VariableExpression`, `ConditionExpression`, `GeoDistanceExpression`, `DatetimeExpression`, `DatetimeKeyExpression`, `MultExpression`, `SumExpression`, `MaxExpression`, `MinExpression`, `NegateExpression`, `DivExpression`, `SqrtExpression`, `PowExpression`, `ExpExpression`, `Log10Expression`, `LnExpression`, `AcoshExpression`, `AbsExpression`, `DecayExpression`) | [`queries.md`](queries.md) (formula) + [`geo-datetime.md`](geo-datetime.md) (`GeoDistance`, `Datetime`, `DatetimeKey`) |

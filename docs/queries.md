@@ -103,6 +103,23 @@ Console.WriteLine($"DBSF hits: {shard.Query(fusionBase with { Query = dbsf }).Co
 Fusion needs prefetches to fuse; the 3:1 weight list biases toward the first
 source.
 
+To inspect the scores before fusion, set `WithPrefetchScores = true`.
+Each hit's `Prefetch` list follows the request order. A null entry means
+the stage did not return that point. A present entry can have a null
+`Score` if the stage does not score points. Nested stages follow the same
+structure under `PrefetchResult.Prefetch`.
+
+```csharp
+foreach (ScoredPoint hit in shard.Query(fusionBase with { WithPrefetchScores = true }))
+{
+    Console.WriteLine($"{hit.Id} scored {hit.Score} after fusion");
+    foreach (PrefetchResult? stage in hit.Prefetch ?? [])
+    {
+        Console.WriteLine(stage?.Score?.ToString() ?? "No score");
+    }
+}
+```
+
 ## OrderBy with each StartFrom kind and Direction, plus OrderValue readback
 
 ```csharp

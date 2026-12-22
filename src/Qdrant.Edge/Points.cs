@@ -78,6 +78,9 @@ public sealed record ScoredPoint
     /// <summary>Match score.</summary>
     public required float Score { get; init; }
 
+    /// <summary>Requested prefetch results in request order. Missing hits have null entries.</summary>
+    public IReadOnlyList<PrefetchResult?>? Prefetch { get; init; }
+
     /// <summary>Payload as a JSON string, when requested.</summary>
     public string? Payload { get; init; }
 

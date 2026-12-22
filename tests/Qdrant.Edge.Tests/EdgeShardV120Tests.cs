@@ -455,7 +455,7 @@ public sealed class EdgeShardV120Tests
     }
 
     [Fact]
-    public void Sparse_Turbo8_EchoesViaGetConfig()
+    public void Sparse_Float16_EchoesViaGetConfig()
     {
         if (!NativeLoader.IsAvailable)
         {
@@ -467,11 +467,11 @@ public sealed class EdgeShardV120Tests
         {
             SparseVectorData = new Dictionary<string, SparseVectorDataConfig>
             {
-                ["splade"] = new SparseVectorDataConfig { Modifier = Modifier.Idf, Datatype = VectorStorageDatatype.Turbo8 },
+                ["splade"] = new SparseVectorDataConfig { Modifier = Modifier.Idf, Datatype = VectorStorageDatatype.Float16 },
             },
         };
         using EdgeShard shard = EdgeShard.Create(dir, config);
-        Assert.Equal(VectorStorageDatatype.Turbo8, shard.GetConfig().SparseVectorData["splade"].Datatype);
+        Assert.Equal(VectorStorageDatatype.Float16, shard.GetConfig().SparseVectorData["splade"].Datatype);
     }
 
     [Fact]

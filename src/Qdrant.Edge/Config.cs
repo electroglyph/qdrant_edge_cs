@@ -223,6 +223,11 @@ public sealed record EdgeConfig
         {
             ArgumentNullException.ThrowIfNull(name);
             ArgumentNullException.ThrowIfNull(field);
+            if (field.Datatype is VectorStorageDatatype.Turbo4 or VectorStorageDatatype.Turbo8 or VectorStorageDatatype.Turbo16)
+            {
+                throw new EdgeInvalidArgumentException($"sparse vector field {name} does not support {field.Datatype}");
+            }
+
             // The engine stores both families in one case-sensitive name space.
             if (VectorData.Keys.Contains(name, StringComparer.Ordinal))
             {

@@ -1,7 +1,7 @@
 # Qdrant.Edge (qdrant_edge_cs)
 
 Idiomatic C# interface for `qdrant_edge` (embedded single-shard vector search).
-The C# package and native bridge are version `0.15.0`. The pinned upstream `ffi` and `python` crates are version `0.9.0`.
+The C# package and native bridge are version `0.16.0`. The pinned upstream `ffi` and `python` crates are version `0.9.0`.
 
 ## Layout
 
@@ -14,7 +14,7 @@ The C# package and native bridge are version `0.15.0`. The pinned upstream `ffi`
 
 The engine stays in Rust. `native/cabi/` (`qdrant-edge-cabi`, `cdylib` named
 `qdrant_edge`) exposes the JSON-in/JSON-out C ABI over the engine sources in
-the pinned `third_party/qdrant` submodule (qdrant @ `0e7061a7` v1.20.3 — the ABI
+the pinned `third_party/qdrant` submodule (qdrant @ `59dc45d1` v1.21.0 — the ABI
 depends on its engine types, so the pin is load-bearing). Release NuGet
 packages already contain prebuilt engines for all six RIDs — build from
 source only when working on the bridge itself. Clone with
