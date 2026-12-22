@@ -407,27 +407,40 @@ pub(crate) fn group_id_to_json(id: &SegmentGroupId) -> Value {
 }
 
 fn prefetch_to_json(results: &segment::types::PrefetchResults) -> Value {
-    Value::Array(results.iter().map(|result| match result {
-        None => Value::Null,
-        Some(hit) => json!({
-            "Score": hit.score,
-            "Prefetch": hit.prefetch.as_ref().map(prefetch_to_json),
-        }),
-    }).collect())
+    // Move each subtree into its parent. Passing it to json! serializes every descendant again.
+    Value::Array(
+        results
+            .iter()
+            .map(|result| {
+                let Some(hit) = result else {
+                    return Value::Null;
+                };
+                let mut stage = json!({ "Score": hit.score, "Prefetch": null });
+                if let Some(children) = &hit.prefetch {
+                    stage["Prefetch"] = prefetch_to_json(children);
+                }
+                stage
+            })
+            .collect(),
+    )
 }
 
 /// Serialize an engine scored point to the C# `ScoredPoint` shape. Payload and
 /// vector travel as embedded JSON strings, null when not requested.
 pub(crate) fn scored_point_to_json(p: &SegmentScoredPoint) -> Value {
-    json!({
+    let mut point = json!({
         "Id": point_id_to_json(&p.id),
         "Version": p.version,
         "Score": p.score,
-        "Prefetch": p.prefetch.as_ref().map(prefetch_to_json),
+        "Prefetch": null,
         "Payload": p.payload.as_ref().map(payload_to_string).map(Value::from).unwrap_or(Value::Null),
         "Vector": p.vector.as_ref().map(vector_to_string).map(Value::from).unwrap_or(Value::Null),
         "OrderValue": p.order_value.as_ref().map(order_value_to_json).unwrap_or(Value::Null),
-    })
+    });
+    if let Some(results) = &p.prefetch {
+        point["Prefetch"] = prefetch_to_json(results);
+    }
+    point
 }
 
 /// Serialize an engine record to the C# `Record` shape. Payload and vector

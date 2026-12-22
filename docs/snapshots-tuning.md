@@ -109,6 +109,13 @@ shard.Flush();
 Console.WriteLine($"Optimize did work: {didWork}");
 ```
 
+Leaving `IndexingAlgorithm` unset selects `IndexingAlgorithm.Auto`. In Qdrant
+v1.21.0, PiPNN is enabled by default for main graph builds with at least
+30,000 points **per segment** and a supported matrix scorer. The engine
+can repair an existing graph or rebuild it with PiPNN, depending on the
+estimated cost. Set `IndexingAlgorithm.Hnsw` to disable PiPNN. Both builders
+produce the same graph format for search.
+
 Call `Flush()` before process exit when skipping `Dispose`; `GetConfig()`
 echoes the persisted tuning. Heavy deletes (for example 1000 upserts then
 900 deletes plus flush) are the shape that observably returns `true`.

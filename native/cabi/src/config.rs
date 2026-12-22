@@ -677,6 +677,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn omitted_algorithm_uses_automatic_graph_selection() {
+        let config = parse_hnsw_config(&json!({})).unwrap();
+        assert_eq!(config.indexing_algorithm(), IndexingAlgorithm::Auto);
+    }
+
+    #[test]
     fn effort_supplies_construction_scope_unless_overridden() {
         let low = parse_hnsw_config(&json!({"IndexingEffort": 0})).unwrap();
         let high = parse_hnsw_config(&json!({"IndexingEffort": 3})).unwrap();

@@ -32,6 +32,75 @@ public sealed class PrefetchScoreTests
         Assert.Null(inner!.Prefetch);
     }
 
+    [Fact]
+    public void QueryReturnsScoresAtEverySupportedPrefetchDepth()
+    {
+        if (!NativeLoader.IsAvailable)
+        {
+            return;
+        }
+
+        using EdgeShard shard = CreateShard();
+        ScoringQuery query = ScoringQuery.CreateVector(Query.Nearest(NamedVector.Dense([3, 0, 0, 0])));
+        Prefetch stage = new() { Limit = 1, Query = query };
+        for (int i = 1; i < EdgeValidation.MaxQueryNestingDepth; i++)
+        {
+            stage = new() { Limit = 1, Query = query, Prefetches = [stage] };
+        }
+
+        ScoredPoint hit = Assert.Single(shard.Query(new()
+        {
+            Limit = 1,
+            Query = query,
+            Prefetches = [stage],
+            WithPrefetchScores = true,
+        }));
+
+        IReadOnlyList<PrefetchResult?>? results = hit.Prefetch;
+        for (int i = 0; i < EdgeValidation.MaxQueryNestingDepth; i++)
+        {
+            PrefetchResult? result = Assert.Single(results!);
+            Assert.NotNull(result);
+            Assert.Equal(hit.Score, result.Score);
+            results = result.Prefetch;
+        }
+
+        Assert.Null(results);
+    }
+
+    [Fact]
+    public void QueryBatchKeepsUnscoredHitsOnlyForRequestsThatAskForPrefetchScores()
+    {
+        if (!NativeLoader.IsAvailable)
+        {
+            return;
+        }
+
+        using EdgeShard shard = CreateShard();
+        QueryRequest request = new()
+        {
+            Limit = 1,
+            Query = ScoringQuery.CreateFusion(Fusion.Rrf(2)),
+            Prefetches = [new() { Limit = 1 }],
+        };
+        IReadOnlyList<IReadOnlyList<ScoredPoint>> batches = shard.QueryBatch(new()
+        {
+            Queries = [request with { WithPrefetchScores = true }, request],
+        });
+
+        PrefetchResult? stage = Assert.Single(Assert.Single(batches[0]).Prefetch!);
+        Assert.NotNull(stage);
+        Assert.Null(stage.Score);
+        Assert.Null(Assert.Single(batches[1]).Prefetch);
+    }
+
+    private static EdgeShard CreateShard()
+    {
+        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(17, 2, 0, 0, 0)]));
+        return shard;
+    }
+
     private static ScoredPoint Run(QueryRequest request)
     {
         using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
