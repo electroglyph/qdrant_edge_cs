@@ -28,7 +28,8 @@ few points (see [`getting-started.md`](getting-started.md)). Facet needs an inde
   has neither.
 - `FacetResponse` is a plain object with `Hits`, a `Count` property, and an
   indexer (`facets[0]`).
-- `ScoreThreshold` is an optional finite cutoff; result limits are capped at
+- `ScoreThreshold` is an optional finite cutoff. For fusion and formula queries, only
+  scores strictly above the cutoff pass. Result limits are capped at
   1,048,576 ([`errors-limits.md`](errors-limits.md)).
 
 ## Filtered ANN with projection and threshold

@@ -21,7 +21,7 @@ public static class NativeLoader
     }
 
     /// <summary>Version of the corresponding C ABI bridge.</summary>
-    public const string ExpectedVersion = "0.16.1";
+    public const string ExpectedVersion = "0.17.0";
 
     internal static void EnsureLoaded()
     {

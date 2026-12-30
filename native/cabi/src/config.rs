@@ -159,10 +159,7 @@ fn parse_sparse_data_map(v: &Value) -> Result<HashMap<String, edge::EdgeSparseVe
 #[allow(deprecated)]
 fn parse_sparse_field(name: &str, v: &Value) -> Result<edge::EdgeSparseVectorParams> {
     let ctx = format!("sparse vector field {name:?}");
-    let datatype = opt_datatype(v, &ctx, "Datatype")?;
-    if let Some(kind @ (SegmentDatatype::Turbo4 | SegmentDatatype::Turbo8 | SegmentDatatype::Turbo16)) = datatype {
-        return Err(ApiError::invalid_argument(format!("{ctx} does not support {kind:?}")));
-    }
+    let datatype = opt_sparse_datatype(v, &ctx)?;
     Ok(edge::EdgeSparseVectorParams {
         full_scan_threshold: opt_u64(v, &ctx, "FullScanThreshold")?.map(clamp_usize),
         on_disk: None,
@@ -202,7 +199,15 @@ fn opt_memory(v: &Value, ctx: &str, key: &str) -> Result<Option<SegmentMemory>> 
     }
 }
 
-fn opt_datatype(v: &Value, ctx: &str, key: &str) -> Result<Option<SegmentDatatype>> {
+pub(crate) fn opt_sparse_datatype(v: &Value, ctx: &str) -> Result<Option<SegmentDatatype>> {
+    let datatype = opt_datatype(v, ctx, "Datatype")?;
+    match datatype {
+        None | Some(SegmentDatatype::Float32 | SegmentDatatype::Float16 | SegmentDatatype::Uint8) => Ok(datatype),
+        Some(kind) => Err(ApiError::invalid_argument(format!("{ctx} does not support {kind:?}"))),
+    }
+}
+
+pub(crate) fn opt_datatype(v: &Value, ctx: &str, key: &str) -> Result<Option<SegmentDatatype>> {
     match field(v, key) {
         None | Some(Value::Null) => Ok(None),
         Some(raw) => match as_u64(raw, ctx, key)? {
@@ -212,6 +217,8 @@ fn opt_datatype(v: &Value, ctx: &str, key: &str) -> Result<Option<SegmentDatatyp
             3 => Ok(Some(SegmentDatatype::Turbo4)),
             4 => Ok(Some(SegmentDatatype::Turbo8)),
             5 => Ok(Some(SegmentDatatype::Turbo16)),
+            6 => Ok(Some(SegmentDatatype::Turbo1)),
+            7 => Ok(Some(SegmentDatatype::Turbo2)),
             other => Err(ApiError::invalid_argument(format!(
                 "{ctx} field {key:?} has unknown datatype {other}"
             ))),
@@ -473,6 +480,8 @@ fn datatype_to_json(datatype: SegmentDatatype) -> Value {
         SegmentDatatype::Turbo4 => 3,
         SegmentDatatype::Turbo8 => 4,
         SegmentDatatype::Turbo16 => 5,
+        SegmentDatatype::Turbo1 => 6,
+        SegmentDatatype::Turbo2 => 7,
     })
 }
 
@@ -825,7 +834,7 @@ mod tests {
 
     #[test]
     fn sparse_fields_reject_turbo_storage() {
-        for datatype in 3..=5 {
+        for datatype in 3..=7 {
             assert!(parse_sparse_field("terms", &json!({"Datatype": datatype})).is_err());
         }
     }
@@ -835,6 +844,8 @@ mod tests {
         for (raw, expected) in [
             (4, SegmentDatatype::Turbo8),
             (5, SegmentDatatype::Turbo16),
+            (6, SegmentDatatype::Turbo1),
+            (7, SegmentDatatype::Turbo2),
         ] {
             let v = json!({"VectorData": {"": {"Size": 4, "Distance": 2, "Datatype": raw}}});
             let cfg = parse_edge_config(&v).unwrap();

@@ -71,6 +71,15 @@ public static class EdgeValidation
         }
     }
 
+    internal static void CheckSparseDatatype(string name, VectorStorageDatatype? datatype)
+    {
+        if (datatype is VectorStorageDatatype.Turbo1 or VectorStorageDatatype.Turbo2
+            or VectorStorageDatatype.Turbo4 or VectorStorageDatatype.Turbo8 or VectorStorageDatatype.Turbo16)
+        {
+            throw new EdgeInvalidArgumentException($"sparse vector field {name} does not support {datatype}");
+        }
+    }
+
     /// <summary>Rejects dense vector sizes outside 1..=65536.</summary>
     /// <param name="field">Field name for the error message.</param>
     /// <param name="size">Vector size.</param>

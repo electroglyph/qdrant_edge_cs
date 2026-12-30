@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.17.0
+
+- Updated the embedded Qdrant Edge engine to `bcce9fb9` on Qdrant's `dev`
+  branch, after Edge 0.10.0. Use the matching 0.17.0 native bridge.
+- Dense vector fields now support `VectorStorageDatatype.Turbo1` and
+  `Turbo2`. Existing datatype numbers are unchanged. `CreateSparseVector`
+  now rejects Turbo storage before calling the engine.
+- Fusion and formula queries now exclude hits equal to `ScoreThreshold`.
+- The engine can run query leaves in parallel and reduces allocations for
+  exact counts and record retrieval.
+- Native tests clean up temporary shard files after each test.
+
 ## 0.16.1
 
 - Linux x64 and ARM64 packages target glibc 2.28. Release builds check

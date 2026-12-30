@@ -194,8 +194,8 @@ shard.Update(UpdateOperation.DeleteVectorName("legacy"));
 ```
 
 `CreateDenseVectorOperation` validates size 1..=65536 eagerly.
-`CreateSparseVectorOperation` and `DeleteVectorNameOperation` are infallible
-factories (null names still throw `ArgumentNullException`).
+`CreateSparseVector` rejects Turbo storage. Both `CreateSparseVector` and
+`DeleteVectorName` throw `ArgumentNullException` for null names.
 
 ## Common mistakes
 

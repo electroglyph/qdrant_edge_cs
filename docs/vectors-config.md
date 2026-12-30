@@ -16,10 +16,10 @@ fresh temp dir per config so incompatible configs do not collide.
   `Memory`.
 - Sparse fields (`SparseVectorDataConfig`) carry optional
   `FullScanThreshold`, `Datatype`, `Modifier` (v1 search uses `Modifier.Idf`),
-  `Memory`.
+  `Memory`. Turbo storage is available only for dense fields.
 - `Distance` has 4 values (`Cosine`, `Euclid`, `Dot`, `Manhattan`).
-  `Memory` has 3 (`Cold`, `Cached`, `Pinned`). `VectorStorageDatatype` has 6
-  (`Float32`, `Float16`, `Uint8`, `Turbo4`, `Turbo8`, `Turbo16`). `MultiVectorConfig` has one
+  `Memory` has 3 (`Cold`, `Cached`, `Pinned`). `VectorStorageDatatype` has 8
+  (`Float32`, `Float16`, `Uint8`, `Turbo1`, `Turbo2`, `Turbo4`, `Turbo8`, `Turbo16`). `MultiVectorConfig` has one
   comparator (`MaxSim`). `TurboQuantBitSize` has 5 (`Bits1`, `Bits1Point5`,
   `Bits2`, `Bits4`, `Bits8`).
 - `HnswIndexConfig.IndexingAlgorithm` defaults to `Auto`, which allows PiPNN
@@ -199,7 +199,7 @@ All four are accepted at load and echo via `GetConfig()`. After `Optimize`,
 only `Binary`/`Turbo` are guaranteed to survive on appendable segments;
 never assert `Scalar`/`Product` round-trip through optimize.
 
-`VectorStorageDatatype` (`Float32`, `Float16`, `Uint8`, `Turbo4`, `Turbo8`, `Turbo16`) rides on
+`VectorStorageDatatype` (`Float32`, `Float16`, `Uint8`, `Turbo1`, `Turbo2`, `Turbo4`, `Turbo8`, `Turbo16`) rides on
 the same field:
 
 ```csharp

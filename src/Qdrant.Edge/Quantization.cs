@@ -36,6 +36,12 @@ public enum VectorStorageDatatype
 
     /// <summary>Turbo 16-bit.</summary>
     Turbo16,
+
+    /// <summary>Turbo 1-bit dense vector storage.</summary>
+    Turbo1,
+
+    /// <summary>Turbo 2-bit dense vector storage.</summary>
+    Turbo2,
 }
 
 /// <summary>Multi-vector comparator.</summary>

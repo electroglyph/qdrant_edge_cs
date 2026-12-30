@@ -43,7 +43,7 @@ public enum PayloadSchemaType
 
 /// <summary>
 /// Immutable update operation built via static factories mirroring all 20
-/// FFI constructors. CreateSparseVector and DeleteVectorName are infallible.
+/// FFI constructors.
 /// Serializes as a <c>kind</c>-discriminated union carrying the full payload.
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -272,7 +272,7 @@ public abstract record UpdateOperation
         return new CreateDenseVectorOperation(vectorName, size, distance, multivectorConfig, datatype);
     }
 
-    /// <summary>Creates a sparse vector field (infallible).</summary>
+    /// <summary>Creates a sparse vector field with optional Float32, Float16 or Uint8 storage.</summary>
     /// <param name="vectorName">Vector name; "" addresses the default unnamed vector.</param>
     /// <param name="modifier">Optional modifier.</param>
     /// <param name="datatype">Optional storage datatype.</param>
@@ -282,6 +282,7 @@ public abstract record UpdateOperation
         VectorStorageDatatype? datatype = null)
     {
         ArgumentNullException.ThrowIfNull(vectorName, nameof(vectorName));
+        EdgeValidation.CheckSparseDatatype(vectorName, datatype);
         return new CreateSparseVectorOperation(vectorName, modifier, datatype);
     }
 
@@ -399,8 +400,9 @@ public abstract record UpdateOperation
                 ArgumentNullException.ThrowIfNull(vectorName, nameof(vectorName));
                 EdgeValidation.CheckVectorSize(vectorName, size);
                 break;
-            case CreateSparseVectorOperation(var vectorName, _, _):
+            case CreateSparseVectorOperation(var vectorName, _, var datatype):
                 ArgumentNullException.ThrowIfNull(vectorName, nameof(vectorName));
+                EdgeValidation.CheckSparseDatatype(vectorName, datatype);
                 break;
             case DeleteVectorNameOperation(var vectorName):
                 ArgumentNullException.ThrowIfNull(vectorName, nameof(vectorName));

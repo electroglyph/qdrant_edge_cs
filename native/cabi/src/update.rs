@@ -260,7 +260,7 @@ fn parse_create_dense_vector(v: &Value) -> Result<edge::UpdateOperation> {
         size: size as usize,
         distance,
         multivector_config,
-        datatype: opt_datatype(v, ctx, "Datatype")?,
+        datatype: crate::config::opt_datatype(v, ctx, "Datatype")?,
     });
     let operation = edge::VectorNameOperations::CreateVectorName(edge::CreateVectorName {
         vector_name,
@@ -274,7 +274,7 @@ fn parse_create_sparse_vector(v: &Value) -> Result<edge::UpdateOperation> {
     let vector_name = as_str(required(v, "VectorName", ctx)?, ctx, "VectorName")?.to_owned();
     let config = edge::VectorNameConfig::sparse(edge::SparseVectorConfig {
         modifier: opt_modifier(v, ctx, "Modifier")?,
-        datatype: opt_datatype(v, ctx, "Datatype")?,
+        datatype: crate::config::opt_sparse_datatype(v, ctx)?,
     });
     let operation = edge::VectorNameOperations::CreateVectorName(edge::CreateVectorName {
         vector_name,
@@ -424,27 +424,6 @@ fn opt_modifier(v: &Value, ctx: &str, key: &str) -> Result<Option<edge::Modifier
         Some(1) => Ok(Some(edge::Modifier::Idf)),
         Some(other) => Err(ApiError::invalid_argument(format!(
             "{ctx} field {key:?} has unknown modifier {other}"
-        ))),
-    }
-}
-
-/// Map the C# `VectorStorageDatatype` ordinal (Float32/Float16/Uint8/Turbo4/Turbo8/Turbo16);
-/// absent and null mean the engine default.
-fn opt_datatype(
-    v: &Value,
-    ctx: &str,
-    key: &str,
-) -> Result<Option<edge::VectorStorageDatatype>> {
-    match opt_u64(v, ctx, key)? {
-        None => Ok(None),
-        Some(0) => Ok(Some(edge::VectorStorageDatatype::Float32)),
-        Some(1) => Ok(Some(edge::VectorStorageDatatype::Float16)),
-        Some(2) => Ok(Some(edge::VectorStorageDatatype::Uint8)),
-        Some(3) => Ok(Some(edge::VectorStorageDatatype::Turbo4)),
-        Some(4) => Ok(Some(edge::VectorStorageDatatype::Turbo8)),
-        Some(5) => Ok(Some(edge::VectorStorageDatatype::Turbo16)),
-        Some(other) => Err(ApiError::invalid_argument(format!(
-            "{ctx} field {key:?} has unknown datatype {other}"
         ))),
     }
 }
