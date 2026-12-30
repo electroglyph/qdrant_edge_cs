@@ -3,8 +3,12 @@ namespace Qdrant.Edge.Tests;
 public sealed class ScoreThresholdNativeTests : TestWithTempDirectories
 {
     [Fact]
-    public void Fusion_ExcludesHitsEqualToScoreThreshold() =>
+    public void Rrf_ExcludesHitsEqualToScoreThreshold() =>
         VerifyStrictThreshold(ScoringQuery.CreateFusion(Fusion.Rrf(2)));
+
+    [Fact]
+    public void Dbsf_ExcludesHitsEqualToScoreThreshold() =>
+        VerifyStrictThreshold(ScoringQuery.CreateFusion(Fusion.Dbsf()));
 
     [Fact]
     public void Formula_ExcludesHitsEqualToScoreThreshold() =>

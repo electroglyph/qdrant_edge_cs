@@ -3,6 +3,15 @@ namespace Qdrant.Edge.Tests;
 public sealed class NativeLoaderTests
 {
     [Fact]
+    public void ReleaseTestGate_LoadsNativeLibraryInTestProcess()
+    {
+        if (Environment.GetEnvironmentVariable("QDRANT_EDGE_REQUIRE_NATIVE") is "1")
+        {
+            Assert.True(NativeLoader.IsAvailable, $"Unable to load the native library from {AppContext.BaseDirectory}");
+        }
+    }
+
+    [Fact]
     public void NativeSearchDirectories_AssemblyDirectoryDiffersFromHost_ProbesAssemblyFirst()
     {
         string[] directories = NativeLoader.NativeSearchDirectories("/plugin", "/server");

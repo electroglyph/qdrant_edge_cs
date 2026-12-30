@@ -116,6 +116,8 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - name: Test Windows x64 release library
+        env:
+          QDRANT_EDGE_REQUIRE_NATIVE: "1"
         if: matrix.rid == 'win-x64'
         shell: pwsh
         run: |
@@ -163,6 +165,8 @@ jobs:
             test -s "$asset" || { echo "::error::Missing or empty $asset"; exit 1; }
           done
       - name: Release test gate
+        env:
+          QDRANT_EDGE_REQUIRE_NATIVE: "1"
         run: |
           test_dir=tests/Qdrant.Edge.Tests/bin/Release/net11.0/runtimes/linux-x64/native
           mkdir -p "$test_dir"

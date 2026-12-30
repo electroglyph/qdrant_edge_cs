@@ -73,8 +73,7 @@ public static class EdgeValidation
 
     internal static void CheckSparseDatatype(string name, VectorStorageDatatype? datatype)
     {
-        if (datatype is VectorStorageDatatype.Turbo1 or VectorStorageDatatype.Turbo2
-            or VectorStorageDatatype.Turbo4 or VectorStorageDatatype.Turbo8 or VectorStorageDatatype.Turbo16)
+        if (datatype is not (null or VectorStorageDatatype.Float32 or VectorStorageDatatype.Float16 or VectorStorageDatatype.Uint8))
         {
             throw new EdgeInvalidArgumentException($"sparse vector field {name} does not support {datatype}");
         }

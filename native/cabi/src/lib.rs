@@ -281,6 +281,31 @@ mod tests {
     }
 
     #[test]
+    fn sparse_vector_updates_reject_turbo_without_creating_a_field() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = CString::new(dir.path().to_str().unwrap()).unwrap();
+        let mut handle = 0;
+        assert_eq!(
+            qdrant_edge_shard_create(path.as_ptr(), CONFIG.as_ptr(), &mut handle),
+            STATUS_OK
+        );
+
+        for datatype in 3..=7 {
+            let request = serde_json::json!({
+                "kind": "create_sparse_vector", "VectorName": "terms", "Datatype": datatype
+            });
+            let body = CString::new(request.to_string()).unwrap();
+            let mut response = std::ptr::null_mut();
+            let status = qdrant_edge_call(handle, c"update".as_ptr(), body.as_ptr(), &mut response);
+            assert_eq!(status, STATUS_INVALID_ARGUMENT, "datatype {datatype}");
+        }
+
+        let empty = handles::with(handle, |shard| Ok(shard.config().sparse_vectors.is_empty())).unwrap();
+        qdrant_edge_shard_destroy(handle);
+        assert!(empty);
+    }
+
+    #[test]
     fn successful_call_clears_previous_error() {
         let bad_status = qdrant_edge_shard_destroy(0);
         assert_ne!(bad_status, STATUS_OK);

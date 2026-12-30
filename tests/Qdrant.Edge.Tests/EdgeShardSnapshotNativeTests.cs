@@ -87,17 +87,10 @@ public sealed class EdgeShardSnapshotNativeTests : TestWithTempDirectories
         }
 
         using EdgeShard shard = SeedThree(out _);
-        string garbage = Path.Combine(Path.GetTempPath(), $"qdrant-edge-garbage-{Guid.NewGuid():N}");
+        string garbage = Path.Combine(TempDir(), "corrupt.tar");
         File.WriteAllText(garbage, "not a snapshot");
-        try
-        {
-            Assert.Throws<EdgeOperationException>(() => shard.UpdateFromSnapshot(garbage));
-            Assert.Equal(3ul, shard.Count(new CountRequest()));
-        }
-        finally
-        {
-            File.Delete(garbage);
-        }
+        Assert.Throws<EdgeOperationException>(() => shard.UpdateFromSnapshot(garbage));
+        Assert.Equal(3ul, shard.Count(new CountRequest()));
     }
 
     [Fact]

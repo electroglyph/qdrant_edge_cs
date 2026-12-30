@@ -941,8 +941,7 @@ public sealed class EdgeShardGapsTests : TestWithTempDirectories
     private string SnapshotTarOfTwoPoints()
     {
         string dir = TempDir();
-        EdgeShard seed = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
-        try
+        using (EdgeShard seed = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig()))
         {
             seed.Update(UpdateOperation.UpsertPoints(
             [
@@ -952,12 +951,8 @@ public sealed class EdgeShardGapsTests : TestWithTempDirectories
             seed.Flush();
             seed.Unload();
         }
-        finally
-        {
-            seed.Dispose();
-        }
 
-        string tar = Path.Combine(Path.GetTempPath(), $"qdrant-edge-snap-{Guid.NewGuid():N}.tar");
+        string tar = Path.Combine(TempDir(), "snapshot.tar");
         PackShardDirectory(dir, tar);
         return tar;
     }
@@ -971,18 +966,11 @@ public sealed class EdgeShardGapsTests : TestWithTempDirectories
         }
 
         string tar = SnapshotTarOfTwoPoints();
-        try
-        {
-            using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
-            shard.Update(UpdateOperation.UpsertPoints(
-                [TestHelpers.FourDimPoint(9, 9f, 9f, 9f, 9f)]));
-            shard.UpdateFromSnapshot(tar);
-            Assert.Equal(2ul, shard.Count(new CountRequest()));
-        }
-        finally
-        {
-            File.Delete(tar);
-        }
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
+        shard.Update(UpdateOperation.UpsertPoints(
+            [TestHelpers.FourDimPoint(9, 9f, 9f, 9f, 9f)]));
+        shard.UpdateFromSnapshot(tar);
+        Assert.Equal(2ul, shard.Count(new CountRequest()));
     }
 
     [Fact]
@@ -994,18 +982,11 @@ public sealed class EdgeShardGapsTests : TestWithTempDirectories
         }
 
         string tar = SnapshotTarOfTwoPoints();
-        try
-        {
-            using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
-            shard.Update(UpdateOperation.UpsertPoints(
-                [TestHelpers.FourDimPoint(9, 9f, 9f, 9f, 9f)]));
-            shard.UpdateFromSnapshot(tar, TempDir());
-            Assert.Equal(2ul, shard.Count(new CountRequest()));
-        }
-        finally
-        {
-            File.Delete(tar);
-        }
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
+        shard.Update(UpdateOperation.UpsertPoints(
+            [TestHelpers.FourDimPoint(9, 9f, 9f, 9f, 9f)]));
+        shard.UpdateFromSnapshot(tar, TempDir());
+        Assert.Equal(2ul, shard.Count(new CountRequest()));
     }
 
     // UnpackSnapshot guards (they run before EnsureLoaded, so no native is needed).
@@ -1048,27 +1029,19 @@ public sealed class EdgeShardGapsTests : TestWithTempDirectories
             return;
         }
 
-        string tiny = Path.Combine(Path.GetTempPath(), $"qdrant-edge-tiny-{Guid.NewGuid():N}.txt");
+        string tiny = Path.Combine(TempDir(), "tiny.txt");
         File.WriteAllText(tiny, "hello");
-        string tar = Path.Combine(Path.GetTempPath(), $"qdrant-edge-tiny-{Guid.NewGuid():N}.tar");
-        try
+        string tar = Path.Combine(TempDir(), "tiny.tar");
+        using (FileStream output = File.Create(tar))
+        using (TarWriter writer = new(output, TarEntryFormat.Gnu, leaveOpen: false))
         {
-            using (FileStream output = File.Create(tar))
-            using (var writer = new TarWriter(output, TarEntryFormat.Gnu, leaveOpen: false))
-            {
-                var entry = new GnuTarEntry(TarEntryType.RegularFile, Path.GetFileName(tiny));
-                using FileStream data = File.OpenRead(tiny);
-                entry.DataStream = data;
-                writer.WriteEntry(entry);
-            }
+            GnuTarEntry entry = new(TarEntryType.RegularFile, Path.GetFileName(tiny));
+            using FileStream data = File.OpenRead(tiny);
+            entry.DataStream = data;
+            writer.WriteEntry(entry);
+        }
 
-            Assert.Throws<EdgeOperationException>(() => EdgeShard.UnpackSnapshot(tar, TempDir()));
-        }
-        finally
-        {
-            File.Delete(tiny);
-            File.Delete(tar);
-        }
+        Assert.Throws<EdgeOperationException>(() => EdgeShard.UnpackSnapshot(tar, TempDir()));
     }
 
     // Occupied-create fails but the data stays loadable.
