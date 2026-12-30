@@ -1,4 +1,4 @@
-# Qdrant.Edge documentation (v0.17.0, `net11.0`)
+# Qdrant.Edge documentation (v0.17.1, `net11.0`)
 
 Purpose: task-oriented guides for the `Qdrant.Edge` managed binding with
 copy-pasteable C# examples. The XML doc comments on the public API remain the
@@ -22,7 +22,7 @@ assume `using Qdrant.Edge;`, a temp directory from `Path.GetTempPath()`, and a
 9. [`snapshots-tuning.md`](snapshots-tuning.md) — snapshots, `Optimize`, tuning, `SearchMatrix`.
 10. [`errors-limits.md`](errors-limits.md) — exceptions, caps, FFI-vs-Python divergences, v2 gaps.
 
-The managed package and C ABI are both `0.17.0`
+The managed package and C ABI are both `0.17.1`
 (`NativeLoader.ExpectedVersion`, `src/Qdrant.Edge/Qdrant.Edge.csproj`). The
 upstream `ffi`/`python` crates are `0.10.0` at the pinned `third_party/qdrant`
 submodule commit (`bcce9fb9` on `dev`). This revision includes changes made after the 0.10.0 release.

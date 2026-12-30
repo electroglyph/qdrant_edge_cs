@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.1
+
+- Reissued the managed package and matching native bridge as 0.17.1.
+  The embedded engine and public API are unchanged from 0.17.0.
+
 ## 0.17.0
 
 - Updated the embedded Qdrant Edge engine to `bcce9fb9` on Qdrant's `dev`
