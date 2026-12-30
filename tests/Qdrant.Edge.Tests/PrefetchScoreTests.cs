@@ -1,6 +1,6 @@
 namespace Qdrant.Edge.Tests;
 
-public sealed class PrefetchScoreTests
+public sealed class PrefetchScoreTests : TestWithTempDirectories
 {
     [Fact]
     public void QueryOmitsPrefetchResultsByDefault()
@@ -94,16 +94,16 @@ public sealed class PrefetchScoreTests
         Assert.Null(Assert.Single(batches[1]).Prefetch);
     }
 
-    private static EdgeShard CreateShard()
+    private EdgeShard CreateShard()
     {
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(17, 2, 0, 0, 0)]));
         return shard;
     }
 
-    private static ScoredPoint Run(QueryRequest request)
+    private ScoredPoint Run(QueryRequest request)
     {
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         Point first = TestHelpers.FourDimPoint(17, 2, 0, 0, 0);
         Point second = TestHelpers.FourDimPoint(23, 0, 1, 0, 0);
         shard.Update(UpdateOperation.UpsertPoints([first, second]));

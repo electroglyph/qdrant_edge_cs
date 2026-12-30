@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Match predicate pins: factories, JSON round-trips, and native counts.</summary>
-public sealed class MatchGapsTests
+public sealed class MatchGapsTests : TestWithTempDirectories
 {
     [Fact]
     public void MatchCreateValue_String_Preserved()
@@ -160,7 +160,7 @@ public sealed class MatchGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -322,9 +322,9 @@ public sealed class MatchGapsTests
         }
     }
 
-    private static EdgeShard SeedKeywordShard(out string dir, string field, IReadOnlyList<Point> points)
+    private EdgeShard SeedKeywordShard(out string dir, string field, IReadOnlyList<Point> points)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -339,9 +339,9 @@ public sealed class MatchGapsTests
         }
     }
 
-    private static EdgeShard SeedTextShard(out string dir, bool phraseMatching = false)
+    private EdgeShard SeedTextShard(out string dir, bool phraseMatching = false)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

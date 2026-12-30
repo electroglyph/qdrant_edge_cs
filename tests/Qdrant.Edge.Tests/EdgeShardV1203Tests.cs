@@ -1,6 +1,6 @@
 namespace Qdrant.Edge.Tests;
 
-public sealed class EdgeShardV1203Tests
+public sealed class EdgeShardV1203Tests : TestWithTempDirectories
 {
     [Fact]
     public void Query_DbsfWeights_FavorsTheHigherWeightedPrefetch()
@@ -10,7 +10,7 @@ public sealed class EdgeShardV1203Tests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         Point first = TestHelpers.FourDimPoint(17, 1, 0, 0, 0);
         Point second = TestHelpers.FourDimPoint(23, 0, 1, 0, 0);
         shard.Update(UpdateOperation.UpsertPoints([first, second]));
@@ -52,7 +52,7 @@ public sealed class EdgeShardV1203Tests
         {
             SparseVectorData = new Dictionary<string, SparseVectorDataConfig> { ["terms"] = new() },
         };
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), config);
+        using EdgeShard shard = EdgeShard.Create(TempDir(), config);
 
         static NamedVector Terms(float x, float y) =>
             NamedVector.Sparse(new() { Indices = [4, 9], Values = [x, y] });
@@ -111,7 +111,7 @@ public sealed class EdgeShardV1203Tests
             return;
         }
 
-        string path = TestHelpers.TempDir();
+        string path = TempDir();
         HnswIndexConfig options = new() { IndexingAlgorithm = algorithm, IndexingEffort = effort };
         using (EdgeShard shard = EdgeShard.Create(path, TestHelpers.FourDimDotConfig()))
         {

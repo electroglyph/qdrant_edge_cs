@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Text-index stopword parity pins; no-op when the native engine is absent.</summary>
-public sealed class EdgeShardTextIndexNativeTests
+public sealed class EdgeShardTextIndexNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void TextIndex_StopwordTitle_FiltersWithStopwords()
@@ -23,9 +23,9 @@ public sealed class EdgeShardTextIndexNativeTests
         Must = [Condition.Field(new FieldCondition { Key = "title", Match = Match.CreateText(text) })],
     };
 
-    private static EdgeShard Seed(out string dir)
+    private EdgeShard Seed(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

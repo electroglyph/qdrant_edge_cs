@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Vector-field and upsert-mode pins over the native engine.</summary>
-public sealed class EdgeShardVectorOpsNativeTests
+public sealed class EdgeShardVectorOpsNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void ConditionalUpsert_InsertOnly_PreservesExisting()
@@ -71,7 +71,7 @@ public sealed class EdgeShardVectorOpsNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         shard.Update(UpdateOperation.CreateFieldIndex("category", PayloadSchemaType.Keyword));
         shard.Update(UpdateOperation.DeleteFieldIndex("category"));
         Assert.False(shard.GetInfo().PayloadSchema.ContainsKey("category"));
@@ -121,9 +121,9 @@ public sealed class EdgeShardVectorOpsNativeTests
         shard.Update(UpdateOperation.CreateDenseVector("", 4, Distance.Dot));
     }
 
-    private static EdgeShard SingleShard(out string dir, string payloadJson)
+    private EdgeShard SingleShard(out string dir, string payloadJson)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -143,9 +143,9 @@ public sealed class EdgeShardVectorOpsNativeTests
         }
     }
 
-    private static EdgeShard TwoFieldShard(out string dir)
+    private EdgeShard TwoFieldShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>

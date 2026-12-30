@@ -1,7 +1,7 @@
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Fusion and advanced vector queries over the native engine.</summary>
-public sealed class EdgeShardFusionNativeTests
+public sealed class EdgeShardFusionNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Rrf_OverTwoPrefetches_ReturnsFusedSet()
@@ -112,9 +112,9 @@ public sealed class EdgeShardFusionNativeTests
         }));
     }
 
-    private static EdgeShard Seed(out string dir)
+    private EdgeShard Seed(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

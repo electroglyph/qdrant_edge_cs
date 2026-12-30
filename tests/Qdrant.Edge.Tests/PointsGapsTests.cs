@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Qdrant.Edge.Tests;
 
-public sealed class PointsGapsTests
+public sealed class PointsGapsTests : TestWithTempDirectories
 {
     [Fact]
     public void Point_NullId_ThrowsArgumentNull()
@@ -338,9 +338,9 @@ public sealed class PointsGapsTests
         Assert.All(hits, hit => Assert.NotNull(hit.Vector));
     }
 
-    private static EdgeShard CityShard()
+    private EdgeShard CityShard()
     {
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

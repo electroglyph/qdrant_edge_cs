@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Advanced read-path pins (pagination, batch, groups, vectors) over the native engine.</summary>
-public sealed class EdgeShardAdvancedReadsNativeTests
+public sealed class EdgeShardAdvancedReadsNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Scroll_PagesOfTwo_CoversAllPointsOnce()
@@ -37,7 +37,7 @@ public sealed class EdgeShardAdvancedReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(TempDir());
         QueryRequest first = RankedQuery(1);
         QueryRequest second = RankedQuery(1);
         QueryRequest third = RankedQuery(2);
@@ -60,7 +60,7 @@ public sealed class EdgeShardAdvancedReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(TempDir());
         IReadOnlyList<IReadOnlyList<ScoredPoint>> batched = shard.QueryBatch(new QueryBatchRequest
         {
             Queries = [],
@@ -76,7 +76,7 @@ public sealed class EdgeShardAdvancedReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         IReadOnlyList<Group> groups = shard.QueryGroups(new GroupRequest
         {
             Query = RankedQuery(10),
@@ -97,7 +97,7 @@ public sealed class EdgeShardAdvancedReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(TempDir());
         IReadOnlyList<Record> records = shard.Retrieve(new RetrieveRequest
         {
             PointIds = [PointId.FromNumber(1)],
@@ -109,9 +109,9 @@ public sealed class EdgeShardAdvancedReadsNativeTests
         Assert.Equal([1f, 0f, 0f, 0f], values.Select(node => node!.GetValue<float>()));
     }
 
-    private static EdgeShard FiveShard(out string dir)
+    private EdgeShard FiveShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Section 15 pins for <c>EdgeShard</c>: lifecycle, guards, error mapping, async, serialization.</summary>
-public sealed class EdgeShardGapsTests
+public sealed class EdgeShardGapsTests : TestWithTempDirectories
 {
     private static readonly CancellationToken Cancelled = new(canceled: true);
 
@@ -106,13 +106,13 @@ public sealed class EdgeShardGapsTests
     public void Create_Cancelled_ThrowsOperationCanceled()
     {
         Assert.Throws<OperationCanceledException>(
-            () => EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig(), Cancelled));
+            () => EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig(), Cancelled));
     }
 
     [Fact]
     public void Create_InvalidConfig_ThrowsBeforeNative()
     {
-        string subpath = Path.Combine(TestHelpers.TempDir(), "never-created");
+        string subpath = Path.Combine(TempDir(), "never-created");
         Assert.Throws<EdgeInvalidArgumentException>(() => EdgeShard.Create(subpath, new EdgeConfig()));
         Assert.False(Directory.Exists(subpath));
     }
@@ -136,13 +136,13 @@ public sealed class EdgeShardGapsTests
     [Fact]
     public void Load_Cancelled_ThrowsOperationCanceled()
     {
-        Assert.Throws<OperationCanceledException>(() => EdgeShard.Load(TestHelpers.TempDir(), null, Cancelled));
+        Assert.Throws<OperationCanceledException>(() => EdgeShard.Load(TempDir(), null, Cancelled));
     }
 
     [Fact]
     public void Load_InvalidConfig_ThrowsBeforeNative()
     {
-        string subpath = Path.Combine(TestHelpers.TempDir(), "never-created");
+        string subpath = Path.Combine(TempDir(), "never-created");
         Assert.Throws<EdgeInvalidArgumentException>(() => EdgeShard.Load(subpath, new EdgeConfig()));
         Assert.False(Directory.Exists(subpath));
     }
@@ -152,11 +152,11 @@ public sealed class EdgeShardGapsTests
     {
         if (!NativeLoader.IsAvailable)
         {
-            Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(TestHelpers.TempDir(), null));
+            Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(TempDir(), null));
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Unload();
         shard.Dispose();
@@ -174,7 +174,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         try
         {
             shard.Unload();
@@ -194,7 +194,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Dispose();
         Assert.Throws<ShardClosedException>(() => shard.Path);
     }
@@ -207,7 +207,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         Assert.True(shard.IsLoaded);
     }
 
@@ -219,7 +219,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         try
         {
             shard.Unload();
@@ -239,7 +239,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Dispose();
         Assert.False(shard.IsLoaded);
     }
@@ -252,7 +252,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        string dir = Path.Combine(TestHelpers.TempDir(), "nope");
+        string dir = Path.Combine(TempDir(), "nope");
         Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(dir));
     }
 
@@ -266,7 +266,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         Assert.Throws<EdgeOperationException>(() =>
             shard.UpdateFromSnapshot(Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}")));
         shard.Unload();
@@ -282,7 +282,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Dispose();
         shard.Dispose();
     }
@@ -295,7 +295,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Unload();
         shard.Dispose();
     }
@@ -308,7 +308,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Dispose();
         shard.Unload();
     }
@@ -331,7 +331,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         try
         {
             shard.Unload();
@@ -352,7 +352,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Dispose();
         Assert.Throws<ShardClosedException>(() => InvokeOp(shard, op));
     }
@@ -402,7 +402,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.SetVectorHnswConfig(string.Empty, new HnswIndexConfig());
         Assert.Equal(0ul, shard.Count(new CountRequest()));
     }
@@ -647,7 +647,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints(
         [
             TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f),
@@ -683,7 +683,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints(
         [
             TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f),
@@ -756,7 +756,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        string dir = Path.Combine(TestHelpers.TempDir(), "nope");
+        string dir = Path.Combine(TempDir(), "nope");
         EdgeOperationException exception = Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(dir));
         Assert.False(string.IsNullOrEmpty(exception.Reason));
         Assert.Contains(dir, exception.Reason);
@@ -771,7 +771,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeShard first = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         first.Unload();
         first.Dispose();
@@ -799,7 +799,7 @@ public sealed class EdgeShardGapsTests
         }
 
         EdgeOperationException exception =
-            Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(TestHelpers.TempDir()));
+            Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(TempDir()));
         Assert.Contains("not available", exception.Reason);
     }
 
@@ -813,7 +813,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(ValidUpdate());
         shard.Flush();
         Assert.Equal(1ul, shard.Count(new CountRequest()));
@@ -827,7 +827,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         Assert.False(shard.Optimize());
     }
 
@@ -839,7 +839,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.SetOptimizersConfig(new OptimizersConfig { MaxSegmentSizeKb = 1, IndexingThresholdKb = 1 });
         List<Point> points = [];
         for (ulong i = 1; i <= 2000; i++)
@@ -862,7 +862,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         EdgeConfig config = shard.GetConfig();
         Assert.NotNull(config);
         Assert.Equal(4ul, config.VectorData[""].Size);
@@ -879,7 +879,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(ValidUpdate());
         JsonNode? before = JsonNode.Parse(shard.SnapshotManifest());
         shard.Flush();
@@ -938,9 +938,9 @@ public sealed class EdgeShardGapsTests
         }
     }
 
-    private static string SnapshotTarOfTwoPoints()
+    private string SnapshotTarOfTwoPoints()
     {
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeShard seed = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -973,7 +973,7 @@ public sealed class EdgeShardGapsTests
         string tar = SnapshotTarOfTwoPoints();
         try
         {
-            using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+            using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
             shard.Update(UpdateOperation.UpsertPoints(
                 [TestHelpers.FourDimPoint(9, 9f, 9f, 9f, 9f)]));
             shard.UpdateFromSnapshot(tar);
@@ -996,10 +996,10 @@ public sealed class EdgeShardGapsTests
         string tar = SnapshotTarOfTwoPoints();
         try
         {
-            using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+            using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
             shard.Update(UpdateOperation.UpsertPoints(
                 [TestHelpers.FourDimPoint(9, 9f, 9f, 9f, 9f)]));
-            shard.UpdateFromSnapshot(tar, TestHelpers.TempDir());
+            shard.UpdateFromSnapshot(tar, TempDir());
             Assert.Equal(2ul, shard.Count(new CountRequest()));
         }
         finally
@@ -1013,7 +1013,7 @@ public sealed class EdgeShardGapsTests
     [Fact]
     public void UnpackSnapshot_NullSnapshot_ThrowsArgumentNull()
     {
-        Assert.Throws<ArgumentNullException>(() => EdgeShard.UnpackSnapshot(null!, TestHelpers.TempDir()));
+        Assert.Throws<ArgumentNullException>(() => EdgeShard.UnpackSnapshot(null!, TempDir()));
     }
 
     [Fact]
@@ -1028,7 +1028,7 @@ public sealed class EdgeShardGapsTests
     [InlineData("  ")]
     public void UnpackSnapshot_WhitespaceSnapshot_ThrowsArgument(string snapshot)
     {
-        Assert.Throws<ArgumentException>(() => EdgeShard.UnpackSnapshot(snapshot, TestHelpers.TempDir()));
+        Assert.Throws<ArgumentException>(() => EdgeShard.UnpackSnapshot(snapshot, TempDir()));
     }
 
     [Theory]
@@ -1062,7 +1062,7 @@ public sealed class EdgeShardGapsTests
                 writer.WriteEntry(entry);
             }
 
-            Assert.Throws<EdgeOperationException>(() => EdgeShard.UnpackSnapshot(tar, TestHelpers.TempDir()));
+            Assert.Throws<EdgeOperationException>(() => EdgeShard.UnpackSnapshot(tar, TempDir()));
         }
         finally
         {
@@ -1081,7 +1081,7 @@ public sealed class EdgeShardGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeShard first = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         first.Unload();
         first.Dispose();

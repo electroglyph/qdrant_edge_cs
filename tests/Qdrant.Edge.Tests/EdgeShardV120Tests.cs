@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>v1.20.0 edge coverage: WAL-less mode, nested indexes, BM25 scoring, code tokenizer, Turbo types, text queries.</summary>
-public sealed class EdgeShardV120Tests
+public sealed class EdgeShardV120Tests : TestWithTempDirectories
 {
     [Fact]
     public void WalEnabled_Null_PassesValidation()
@@ -192,7 +192,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = TestHelpers.FourDimDotConfig() with { WalEnabled = false };
         using EdgeShard shard = EdgeShard.Create(dir, config);
         Assert.True(shard.IsLoaded);
@@ -206,7 +206,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = TestHelpers.FourDimDotConfig() with { WalEnabled = false };
         using (EdgeShard shard = EdgeShard.Create(dir, config))
         {
@@ -227,7 +227,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using (EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig()))
         {
             shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f)]));
@@ -247,7 +247,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using (EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig()))
         {
             shard.Update(UpdateOperation.UpsertPoints(
@@ -270,7 +270,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "offers[].price",
@@ -287,7 +287,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         UpdateOperation op = UpdateOperation.CreateFieldIndexWithParams(
             "color",
@@ -304,7 +304,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "title",
@@ -324,7 +324,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "title",
@@ -341,7 +341,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "title",
@@ -377,7 +377,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         QueryRequest request = new()
         {
@@ -396,7 +396,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>
@@ -416,7 +416,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>
@@ -436,7 +436,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>
@@ -462,7 +462,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             SparseVectorData = new Dictionary<string, SparseVectorDataConfig>
@@ -482,7 +482,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateDenseVector("img", 4, Distance.Dot, null, VectorStorageDatatype.Turbo16));
         VectorDataConfig field = shard.GetConfig().VectorData["img"];
@@ -498,7 +498,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = TestHelpers.FourDimDotConfig() with { WalEnabled = false };
         using EdgeShard shard = EdgeShard.Create(dir, config);
         Assert.Equal(false, shard.GetConfig().WalEnabled);
@@ -512,7 +512,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         Assert.Null(shard.GetConfig().WalEnabled);
     }
@@ -525,7 +525,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "title",
@@ -591,7 +591,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "title",
@@ -621,7 +621,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         UpdateOperation op = UpdateOperation.CreateFieldIndexWithParams(
             "color",
@@ -640,7 +640,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "docs[].title",
@@ -661,7 +661,7 @@ public sealed class EdgeShardV120Tests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "offers[].price",

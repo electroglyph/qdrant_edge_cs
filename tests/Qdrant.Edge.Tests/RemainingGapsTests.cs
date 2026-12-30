@@ -8,7 +8,7 @@ namespace Qdrant.Edge.Tests;
 /// WithParams index per type (§14), OrderBy engine rejection + ThrowForStatus
 /// mapping (§15). No-op when the native engine is absent, except the
 /// ThrowForStatus reflection pins which need no engine.</summary>
-public sealed class RemainingGapsTests
+public sealed class RemainingGapsTests : TestWithTempDirectories
 {
     private readonly ITestOutputHelper _output;
 
@@ -25,7 +25,7 @@ public sealed class RemainingGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeShard created = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -71,7 +71,7 @@ public sealed class RemainingGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         EdgeConfig echoed = shard.GetConfig();
         _output.WriteLine($"Effective config: {JsonSerializer.Serialize(echoed, EdgeJsonContext.Deep.EdgeConfig)}");
@@ -101,7 +101,7 @@ public sealed class RemainingGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(field, indexParams));
         ShardInfo info = shard.GetInfo();
@@ -117,7 +117,7 @@ public sealed class RemainingGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f)]));
         EdgeInvalidArgumentException thrown = Assert.Throws<EdgeInvalidArgumentException>(() =>
@@ -135,7 +135,7 @@ public sealed class RemainingGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f)]));
         EdgeInvalidArgumentException thrown = Assert.Throws<EdgeInvalidArgumentException>(() =>
@@ -157,7 +157,7 @@ public sealed class RemainingGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f)]));
         Assert.Throws<EdgeInvalidArgumentException>(() =>

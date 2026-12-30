@@ -16,11 +16,4 @@ internal static class TestHelpers
         Id = PointId.FromNumber(id),
         Vector = Vector.Single([a, b, c, d]),
     };
-
-    internal static string TempDir()
-    {
-        string dir = Path.Combine(Path.GetTempPath(), $"qdrant-edge-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        return dir;
-    }
 }

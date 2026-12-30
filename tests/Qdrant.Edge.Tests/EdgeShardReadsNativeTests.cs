@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Read-path pins (ranking, filtering, retrieve) over the native engine.</summary>
-public sealed class EdgeShardReadsNativeTests
+public sealed class EdgeShardReadsNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Scroll_ZeroLimitOnNonemptyShard_HasNoContinuation()
@@ -13,7 +13,7 @@ public sealed class EdgeShardReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = RankedShard(out _);
+        using EdgeShard shard = RankedShard(TempDir());
         ScrollResponse page = shard.Scroll(new ScrollRequest { Limit = 0 });
 
         Assert.Empty(page.Records);
@@ -28,7 +28,7 @@ public sealed class EdgeShardReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = RankedShard(out _);
+        using EdgeShard shard = RankedShard(TempDir());
         IReadOnlyList<ScoredPoint> hits = shard.Search(NearestSearch([1f, 0f, 0f, 0f], 10));
         Assert.Equal([PointId.FromNumber(1), PointId.FromNumber(2), PointId.FromNumber(3)], [hits[0].Id, hits[1].Id, hits[2].Id]);
     }
@@ -41,7 +41,7 @@ public sealed class EdgeShardReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = RankedShard(out _);
+        using EdgeShard shard = RankedShard(TempDir());
         IReadOnlyList<ScoredPoint> hits = shard.Query(new QueryRequest
         {
             Limit = 10,
@@ -65,7 +65,7 @@ public sealed class EdgeShardReadsNativeTests
                 [""] = new VectorDataConfig { Size = 4, Distance = Distance.Cosine },
             },
         };
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, config);
         try
         {
@@ -97,7 +97,7 @@ public sealed class EdgeShardReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = CategorizedShard(out _);
+        using EdgeShard shard = CategorizedShard(TempDir());
         Assert.Equal(2ul, shard.Count(new CountRequest { Filter = CategoryIs("a") }));
     }
 
@@ -109,7 +109,7 @@ public sealed class EdgeShardReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = CategorizedShard(out _);
+        using EdgeShard shard = CategorizedShard(TempDir());
         ScrollResponse page = shard.Scroll(new ScrollRequest { Limit = 10, Filter = CategoryIs("a") });
         Assert.Equal([1ul, 2ul], page.Records.Select(record => ((NumPointId)record.Id).Value).OrderBy(value => value));
     }
@@ -122,7 +122,7 @@ public sealed class EdgeShardReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = CategorizedShard(out _);
+        using EdgeShard shard = CategorizedShard(TempDir());
         SearchRequest request = NearestSearch([1f, 0f, 0f, 0f], 10);
         IReadOnlyList<ScoredPoint> hits = shard.Search(request with { Filter = CategoryIs("a") });
         Assert.Equal([1ul, 2ul], hits.Select(hit => ((NumPointId)hit.Id).Value).OrderBy(value => value));
@@ -136,7 +136,7 @@ public sealed class EdgeShardReadsNativeTests
             return;
         }
 
-        using EdgeShard shard = CategorizedShard(out _);
+        using EdgeShard shard = CategorizedShard(TempDir());
         IReadOnlyList<Record> records = shard.Retrieve(new RetrieveRequest
         {
             PointIds = [PointId.FromNumber(1), PointId.FromNumber(999)],
@@ -145,9 +145,8 @@ public sealed class EdgeShardReadsNativeTests
         Assert.Equal(PointId.FromNumber(1), single.Id);
     }
 
-    internal static EdgeShard RankedShard(out string dir, EdgeConfig? config = null)
+    internal static EdgeShard RankedShard(string dir, EdgeConfig? config = null)
     {
-        dir = TestHelpers.TempDir();
         EdgeShard shard = EdgeShard.Create(dir, config ?? TestHelpers.FourDimDotConfig());
         try
         {
@@ -166,9 +165,8 @@ public sealed class EdgeShardReadsNativeTests
         }
     }
 
-    internal static EdgeShard CategorizedShard(out string dir)
+    internal static EdgeShard CategorizedShard(string dir)
     {
-        dir = TestHelpers.TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

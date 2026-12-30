@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Coverage gaps for <c>Expression.cs</c>: factories, accounting, forgery, JSON, native.</summary>
-public sealed class ExpressionGapsTests
+public sealed class ExpressionGapsTests : TestWithTempDirectories
 {
     [Fact]
     public void Constant_Zero_Passes()
@@ -908,9 +908,9 @@ public sealed class ExpressionGapsTests
             Query = ScoringQuery.Formula(expression),
         });
 
-    private static EdgeShard Seed(out string dir)
+    private EdgeShard Seed(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

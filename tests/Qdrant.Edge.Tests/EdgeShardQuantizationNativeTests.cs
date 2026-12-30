@@ -1,7 +1,7 @@
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Quantization load-acceptance parity pins; no-op when native is absent.</summary>
-public sealed class EdgeShardQuantizationNativeTests
+public sealed class EdgeShardQuantizationNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Load_ScalarQuantization_AcceptedAndEchoed()
@@ -77,12 +77,12 @@ public sealed class EdgeShardQuantizationNativeTests
                 [""] = new VectorDataConfig { Size = 0, Distance = Distance.Dot },
             },
         };
-        Assert.Throws<EdgeInvalidArgumentException>(() => EdgeShard.Create(TestHelpers.TempDir(), config));
+        Assert.Throws<EdgeInvalidArgumentException>(() => EdgeShard.Create(TempDir(), config));
     }
 
-    private static EdgeShard CreateWith(QuantizationConfig quantization, out string dir)
+    private EdgeShard CreateWith(QuantizationConfig quantization, out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>

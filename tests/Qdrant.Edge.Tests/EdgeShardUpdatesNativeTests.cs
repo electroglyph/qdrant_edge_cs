@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Update-path pins (delete, payload ops) over the native engine.</summary>
-public sealed class EdgeShardUpdatesNativeTests
+public sealed class EdgeShardUpdatesNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void DeleteThenReload_ReducesCount()
@@ -13,7 +13,8 @@ public sealed class EdgeShardUpdatesNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(out string dir);
+        string dir = TempDir();
+        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(dir);
         shard.Update(UpdateOperation.DeletePoints([PointId.FromNumber(2)]));
         shard.Flush();
         shard.Unload();
@@ -34,7 +35,8 @@ public sealed class EdgeShardUpdatesNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out string dir);
+        string dir = TempDir();
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(dir);
         shard.Update(UpdateOperation.DeletePointsByFilter(EdgeShardReadsNativeTests.CategoryIs("a")));
         shard.Flush();
         shard.Unload();
@@ -126,9 +128,9 @@ public sealed class EdgeShardUpdatesNativeTests
         Assert.Equal(2, second["b"]!.GetValue<int>());
     }
 
-    private static EdgeShard TitledShard(out string dir)
+    private EdgeShard TitledShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -148,9 +150,9 @@ public sealed class EdgeShardUpdatesNativeTests
         }
     }
 
-    private static EdgeShard LetteredShard(out string dir)
+    private EdgeShard LetteredShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

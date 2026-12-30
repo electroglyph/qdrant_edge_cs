@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace Qdrant.Edge.Tests;
 
-public sealed class GeoGapsTests
+public sealed class GeoGapsTests : TestWithTempDirectories
 {
     [Fact]
     public void GeoPoint_Zero_Passes()
@@ -406,9 +406,9 @@ public sealed class GeoGapsTests
         ],
     };
 
-    private static EdgeShard GeoShard(out string dir)
+    private EdgeShard GeoShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

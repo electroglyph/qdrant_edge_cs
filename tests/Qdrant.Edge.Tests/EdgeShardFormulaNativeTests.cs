@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Formula rescoring over the native engine.</summary>
-public sealed class EdgeShardFormulaNativeTests
+public sealed class EdgeShardFormulaNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Formula_ScorePlusPopularity_BoostsPopularPoint()
@@ -92,9 +92,9 @@ public sealed class EdgeShardFormulaNativeTests
         Assert.Equal(2, hits.Count);
     }
 
-    private static EdgeShard Seed(out string dir)
+    private EdgeShard Seed(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

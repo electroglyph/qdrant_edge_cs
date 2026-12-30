@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Sparse and multi-dense round-trip parity pins; no-op when native is absent.</summary>
-public sealed class EdgeShardSparseMultiNativeTests
+public sealed class EdgeShardSparseMultiNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void SparseVector_RoundTripsThroughRetrieve()
@@ -13,7 +13,7 @@ public sealed class EdgeShardSparseMultiNativeTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             SparseVectorData = new Dictionary<string, SparseVectorDataConfig>
@@ -59,7 +59,7 @@ public sealed class EdgeShardSparseMultiNativeTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>

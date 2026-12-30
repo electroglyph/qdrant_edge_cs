@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>v1.20.1/v1.20.2 engine regression pins: behavior upstream fixed after v1.20.0.</summary>
-public sealed class EdgeShardV120PatchTests
+public sealed class EdgeShardV120PatchTests : TestWithTempDirectories
 {
     [Fact]
     public void Recommend_Euclid_BestScore_ThresholdKeepsNearerPoint()
@@ -20,7 +20,7 @@ public sealed class EdgeShardV120PatchTests
                 [""] = new VectorDataConfig { Size = 4, Distance = Distance.Euclid },
             },
         };
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), config);
+        using EdgeShard shard = EdgeShard.Create(TempDir(), config);
         shard.Update(UpdateOperation.UpsertPoints(
         [
             TestHelpers.FourDimPoint(1, 1f, 0f, 0f, 0f),
@@ -50,7 +50,7 @@ public sealed class EdgeShardV120PatchTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         List<Point> points = [];
         for (ulong id = 1; id <= 6; id++)
         {
@@ -94,7 +94,7 @@ public sealed class EdgeShardV120PatchTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "title",
             PayloadIndexParams.Text(new TextIndexParams
@@ -135,7 +135,7 @@ public sealed class EdgeShardV120PatchTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndexWithParams(
             "title",
             PayloadIndexParams.Text(new TextIndexParams
@@ -158,7 +158,7 @@ public sealed class EdgeShardV120PatchTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints(
         [
             TestHelpers.FourDimPoint(1, 1f, 0f, 0f, 0f) with

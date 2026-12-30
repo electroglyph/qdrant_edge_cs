@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Qdrant.Edge.Tests;
 
-public sealed class FilterGapsTests
+public sealed class FilterGapsTests : TestWithTempDirectories
 {
     private sealed record FakeCondition : Condition;
 
@@ -438,7 +438,7 @@ public sealed class FilterGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

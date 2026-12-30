@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Validation and JSON pins for every <c>Query.cs</c> arm (§10).</summary>
-public sealed class QueryGapsTests
+public sealed class QueryGapsTests : TestWithTempDirectories
 {
     private sealed record ForgedQuery : Query;
 
@@ -501,9 +501,9 @@ public sealed class QueryGapsTests
             page.Records.Select(record => record.Id).ToList());
     }
 
-    private static EdgeShard SeedRankScore(out string dir)
+    private EdgeShard SeedRankScore(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -524,9 +524,9 @@ public sealed class QueryGapsTests
         }
     }
 
-    private static EdgeShard SeedDatetime(out string dir)
+    private EdgeShard SeedDatetime(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

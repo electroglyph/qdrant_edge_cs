@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Verifies that valid deep requests reach the engine.</summary>
-public sealed class AuditJsonDepthTests
+public sealed class AuditJsonDepthTests : TestWithTempDirectories
 {
     [Fact]
     public void Query_SixtyFourPrefetchStages_ReturnsSeededPoint()
@@ -13,7 +13,7 @@ public sealed class AuditJsonDepthTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(7, 1f, 0f, 0f, 0f)]));
         ScoringQuery query = ScoringQuery.CreateVector(Query.Nearest(NamedVector.Dense([1f, 0f, 0f, 0f])));
         Prefetch inner = new() { Limit = 1, Query = query };
@@ -49,7 +49,7 @@ public sealed class AuditJsonDepthTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         Point point = TestHelpers.FourDimPoint(7, 1f, 0f, 0f, 0f);
         shard.Update(UpdateOperation.UpsertPoints([point]));
         Filter filter = new() { Must = [Condition.HasId([point.Id])] };

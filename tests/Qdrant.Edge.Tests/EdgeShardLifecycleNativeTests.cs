@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Lifecycle pins over the native engine; no-op when it is absent.</summary>
-public sealed class EdgeShardLifecycleNativeTests
+public sealed class EdgeShardLifecycleNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Load_MissingDirectoryWithConfig_CreatesPersistentShard()
@@ -13,7 +13,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        string dir = Path.Combine(TestHelpers.TempDir(), "new-shard");
+        string dir = Path.Combine(TempDir(), "new-shard");
         using (EdgeShard shard = EdgeShard.Load(dir, TestHelpers.FourDimDotConfig()))
         {
             shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(1, 1f, 0f, 0f, 0f)]));
@@ -31,7 +31,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        string dir = Path.Combine(TestHelpers.TempDir(), "nested", "missing", "shard");
+        string dir = Path.Combine(TempDir(), "nested", "missing", "shard");
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         Assert.True(Directory.Exists(dir));
         Assert.Equal(dir, shard.Path);
@@ -45,7 +45,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        string dir = Path.Combine(TestHelpers.TempDir(), "nope");
+        string dir = Path.Combine(TempDir(), "nope");
         EdgeOperationException exception = Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(dir));
         Assert.Contains(dir, exception.Reason);
         Assert.False(Directory.Exists(dir));
@@ -59,7 +59,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeShard first = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         first.Unload();
         first.Dispose();
@@ -74,7 +74,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         try
         {
             shard.Unload();
@@ -94,7 +94,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.Unload();
         shard.Unload();
     }
@@ -107,7 +107,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         EdgeConfig config = shard.GetConfig();
         Assert.Equal(4ul, config.VectorData[""].Size);
         Assert.Equal(Distance.Dot, config.VectorData[""].Distance);
@@ -121,7 +121,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.SetHnswConfig(new HnswIndexConfig { M = 16, EfConstruct = 100 });
         Assert.Equal(0ul, shard.Count(new CountRequest()));
     }
@@ -134,7 +134,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.SetVectorHnswConfig("", new HnswIndexConfig { M = 16, EfConstruct = 100 });
         Assert.Equal(0ul, shard.Count(new CountRequest()));
     }
@@ -147,7 +147,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         shard.SetOptimizersConfig(new OptimizersConfig { MaxSegmentSizeKb = 1024 });
         Assert.Equal(0ul, shard.Count(new CountRequest()));
     }
@@ -160,7 +160,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         Assert.IsType<JsonObject>(JsonNode.Parse(shard.SnapshotManifest()));
     }
 
@@ -172,7 +172,7 @@ public sealed class EdgeShardLifecycleNativeTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f)]));
         shard.Flush();

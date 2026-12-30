@@ -1,7 +1,7 @@
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Info-schema parity pins; no-op when the native engine is absent.</summary>
-public sealed class EdgeShardInfoNativeTests
+public sealed class EdgeShardInfoNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void GetInfo_BareKeywordIndex_ReportsSchemaEntry()
@@ -40,9 +40,9 @@ public sealed class EdgeShardInfoNativeTests
         Assert.Equal(3ul, entry.Points);
     }
 
-    private static EdgeShard SeedThree(out string dir)
+    private EdgeShard SeedThree(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

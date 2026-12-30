@@ -5,15 +5,15 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>test.md §16 (SearchMatrix) + §19 (native behavior gaps).</summary>
-public sealed class NativeBehaviorGapsTests
+public sealed class NativeBehaviorGapsTests : TestWithTempDirectories
 {
     private const ulong Cap = EdgeValidation.MaxResultCount;
 
     // Shared fixtures: 3-5 points, 4-dim vectors throughout.
 
-    private static EdgeShard SeedThree(out string dir)
+    private EdgeShard SeedThree(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -44,9 +44,9 @@ public sealed class NativeBehaviorGapsTests
         Limit = limit,
     };
 
-    private static EdgeShard CreateTextShard(TextIndexParams indexParams, IReadOnlyList<(ulong Id, string Title)> docs, out string dir)
+    private EdgeShard CreateTextShard(TextIndexParams indexParams, IReadOnlyList<(ulong Id, string Title)> docs, out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -152,7 +152,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         SearchMatrixResponse response = shard.SearchMatrix(new SearchMatrixRequest
         {
             SampleSize = 2,
@@ -176,7 +176,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>
@@ -232,7 +232,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         SearchMatrixResponse response = shard.SearchMatrix(new SearchMatrixRequest
         {
             SampleSize = 2,
@@ -396,7 +396,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         shard.Update(UpdateOperation.CreateFieldIndex("category", PayloadSchemaType.Keyword));
         FacetResponse response = shard.Facet(new FacetRequest { Key = "category", Limit = Cap });
         Assert.Equal(2, response.Hits.Count);
@@ -411,7 +411,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         IReadOnlyList<Group> groups = shard.QueryGroups(new GroupRequest
         {
             Query = NearestQuery(1f, 0f, 0f, 0f, 10),
@@ -543,7 +543,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         IReadOnlyList<Group> groups = shard.QueryGroups(new GroupRequest
         {
             Query = NearestQuery(1f, 0f, 0f, 0f, 10),
@@ -614,7 +614,7 @@ public sealed class NativeBehaviorGapsTests
                 },
             },
         };
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), config);
+        using EdgeShard shard = EdgeShard.Create(TempDir(), config);
         shard.Update(UpdateOperation.UpsertPoints([TestHelpers.FourDimPoint(1, 1f, 0f, 0f, 0f)]));
         Assert.Equal(1ul, shard.Count(new CountRequest()));
     }
@@ -688,7 +688,7 @@ public sealed class NativeBehaviorGapsTests
                 [""] = new VectorDataConfig { Size = 1, Distance = Distance.Dot },
             },
         };
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), config);
+        using EdgeShard shard = EdgeShard.Create(TempDir(), config);
         shard.Update(UpdateOperation.UpsertPoints(
         [
             new Point { Id = PointId.FromNumber(1), Vector = Vector.Single([2f]) },
@@ -717,7 +717,7 @@ public sealed class NativeBehaviorGapsTests
                 [""] = new VectorDataConfig { Size = 0, Distance = Distance.Dot },
             },
         };
-        Assert.Throws<EdgeInvalidArgumentException>(() => EdgeShard.Create(TestHelpers.TempDir(), config));
+        Assert.Throws<EdgeInvalidArgumentException>(() => EdgeShard.Create(TempDir(), config));
     }
 
     [Fact]
@@ -750,7 +750,7 @@ public sealed class NativeBehaviorGapsTests
                 [""] = new VectorDataConfig { Size = 65536, Distance = Distance.Dot },
             },
         };
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), config);
+        using EdgeShard shard = EdgeShard.Create(TempDir(), config);
         float[] values = new float[65536];
         values[0] = 1f;
         shard.Update(UpdateOperation.UpsertPoints(
@@ -777,7 +777,7 @@ public sealed class NativeBehaviorGapsTests
                 [""] = new VectorDataConfig { Size = 4, Distance = Distance.Euclid },
             },
         };
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), config);
+        using EdgeShard shard = EdgeShard.Create(TempDir(), config);
         shard.Update(UpdateOperation.UpsertPoints(
         [
             TestHelpers.FourDimPoint(1, 2f, 0f, 0f, 0f),
@@ -803,7 +803,7 @@ public sealed class NativeBehaviorGapsTests
                 [""] = new VectorDataConfig { Size = 4, Distance = Distance.Manhattan },
             },
         };
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), config);
+        using EdgeShard shard = EdgeShard.Create(TempDir(), config);
         shard.Update(UpdateOperation.UpsertPoints(
         [
             TestHelpers.FourDimPoint(1, 2f, 1f, 0f, 0f),
@@ -871,7 +871,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             SparseVectorData = new Dictionary<string, SparseVectorDataConfig>
@@ -918,7 +918,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             SparseVectorData = new Dictionary<string, SparseVectorDataConfig>
@@ -1480,7 +1480,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>
@@ -1571,7 +1571,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         Assert.Equal(3ul, shard.Count(new CountRequest
         {
             Filter = new Filter
@@ -1597,7 +1597,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         Assert.Equal(1ul, shard.Count(new CountRequest { Filter = new Filter { MustNot = [EdgeShardReadsNativeTests.CategoryIs("a").Must![0]] } }));
     }
 
@@ -1609,7 +1609,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         Assert.Equal(2ul, shard.Count(new CountRequest
         {
             Filter = new Filter { Should = [EdgeShardReadsNativeTests.CategoryIs("a").Must![0]] },
@@ -1879,7 +1879,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         IReadOnlyList<ScoredPoint> hits = shard.Query(new QueryRequest
         {
             Limit = 10,
@@ -2044,7 +2044,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         ScrollResponse page = shard.Scroll(new ScrollRequest { Limit = 10 });
         Assert.Empty(page.Records);
         Assert.Null(page.NextOffset);
@@ -2058,7 +2058,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         ScrollResponse page = shard.Scroll(new ScrollRequest
         {
             Limit = 10,
@@ -2169,9 +2169,9 @@ public sealed class NativeBehaviorGapsTests
 
     // §19 facet variants.
 
-    private static EdgeShard CityColorShard(out string dir)
+    private EdgeShard CityColorShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -2263,7 +2263,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         QueryRequest first = NearestQuery(1f, 0f, 0f, 0f, 10) with { Filter = EdgeShardReadsNativeTests.CategoryIs("a") };
         QueryRequest second = NearestQuery(1f, 0f, 0f, 0f, 1) with { Filter = EdgeShardReadsNativeTests.CategoryIs("b") };
         QueryRequest third = NearestQuery(1f, 0f, 0f, 0f, 10);
@@ -2318,7 +2318,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         IReadOnlyList<Group> groups = shard.QueryGroups(new GroupRequest
         {
             Query = NearestQuery(1f, 0f, 0f, 0f, 10) with { Filter = EdgeShardReadsNativeTests.CategoryIs("zzz") },
@@ -2383,7 +2383,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         Assert.False(shard.Optimize());
     }
 
@@ -2411,7 +2411,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         List<Point> points = [];
         for (ulong id = 1; id <= 1000; id++)
@@ -2551,7 +2551,7 @@ public sealed class NativeBehaviorGapsTests
             return;
         }
 
-        string target = Path.Combine(TestHelpers.TempDir(), "shard");
+        string target = Path.Combine(TempDir(), "shard");
         Directory.CreateDirectory(target);
         File.SetUnixFileMode(target, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
         try
@@ -2668,9 +2668,9 @@ public sealed class NativeBehaviorGapsTests
 
     // §19 order-by desc + datetime start-from.
 
-    private static EdgeShard RankShard(out string dir)
+    private EdgeShard RankShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -2740,9 +2740,9 @@ public sealed class NativeBehaviorGapsTests
 
     // §19 geo filters.
 
-    private static EdgeShard GeoShard(out string dir)
+    private EdgeShard GeoShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

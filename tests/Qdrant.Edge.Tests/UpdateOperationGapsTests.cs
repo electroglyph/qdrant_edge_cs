@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Factory-guard vs Validate() bypass pins for all 20 update operations, plus native round-trips.</summary>
-public sealed class UpdateOperationGapsTests
+public sealed class UpdateOperationGapsTests : TestWithTempDirectories
 {
     private sealed record ForgedOperation : UpdateOperation
     {
@@ -810,9 +810,9 @@ public sealed class UpdateOperationGapsTests
 
     // Native pins.
 
-    private static EdgeShard TitledShard(out string dir)
+    private EdgeShard TitledShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -836,9 +836,9 @@ public sealed class UpdateOperationGapsTests
         }
     }
 
-    private static EdgeShard LetteredShard(out string dir)
+    private EdgeShard LetteredShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
@@ -862,9 +862,9 @@ public sealed class UpdateOperationGapsTests
         }
     }
 
-    private static EdgeShard TwoVectorShard(out string dir)
+    private EdgeShard TwoVectorShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeConfig config = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>
@@ -1105,7 +1105,7 @@ public sealed class UpdateOperationGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateDenseVector("extra", 4, Distance.Dot));
         Point extended = TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f) with
@@ -1129,7 +1129,7 @@ public sealed class UpdateOperationGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateSparseVector("stext"));
         Point point = TestHelpers.FourDimPoint(1, 1f, 2f, 3f, 4f) with
@@ -1160,7 +1160,7 @@ public sealed class UpdateOperationGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateDenseVector("extra", 4, Distance.Dot));
         shard.Update(UpdateOperation.DeleteVectorName("extra"));
@@ -1180,7 +1180,7 @@ public sealed class UpdateOperationGapsTests
             return;
         }
 
-        string dir = TestHelpers.TempDir();
+        string dir = TempDir();
         using EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         shard.Update(UpdateOperation.CreateFieldIndex(field, schema));
         Assert.Equal(schema, shard.GetInfo().PayloadSchema[field].DataType);

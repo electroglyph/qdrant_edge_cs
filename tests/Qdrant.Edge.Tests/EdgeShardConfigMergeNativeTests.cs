@@ -1,7 +1,7 @@
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Config-merge parity pins; no-op when the native engine is absent.</summary>
-public sealed class EdgeShardConfigMergeNativeTests
+public sealed class EdgeShardConfigMergeNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Load_WithNoConfig_KeepsPersistedVectors()
@@ -42,9 +42,9 @@ public sealed class EdgeShardConfigMergeNativeTests
         Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(dir, bad));
     }
 
-    private static EdgeShard SeedOne(out string dir)
+    private EdgeShard SeedOne(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard created = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

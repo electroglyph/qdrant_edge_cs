@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Qdrant.Edge.Tests;
 
-public sealed class AuditLifecycleNativeTests
+public sealed class AuditLifecycleNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Dispose_RemovesTheHandleFromTheNativeRegistry()
@@ -15,7 +15,7 @@ public sealed class AuditLifecycleNativeTests
             return;
         }
 
-        using EdgeShard shard = EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig());
+        using EdgeShard shard = EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig());
         FieldInfo field = typeof(EdgeShard).GetField("_handle", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Shard handle field is missing");
         EdgeShardHandle handle = Assert.IsType<EdgeShardHandle>(field.GetValue(shard));
@@ -35,7 +35,7 @@ public sealed class AuditLifecycleNativeTests
         }
 
         EdgeConfig config = TestHelpers.FourDimDotConfig() with { WalEnabled = false };
-        string source = TestHelpers.TempDir();
+        string source = TempDir();
         using (EdgeShard seed = EdgeShard.Create(source, config))
         {
             seed.Update(UpdateOperation.UpsertPoints(
@@ -45,11 +45,11 @@ public sealed class AuditLifecycleNativeTests
             ]));
         }
 
-        string archive = Path.Combine(TestHelpers.TempDir(), "replacement.tar");
+        string archive = Path.Combine(TempDir(), "replacement.tar");
         TarFile.CreateFromDirectory(source, archive, includeBaseDirectory: false);
         string configJson = JsonSerializer.Serialize(config, EdgeJsonContext.Deep.EdgeConfig);
         string request = JsonSerializer.Serialize(new SnapshotRequest(archive, null), EdgeJsonContext.Deep.SnapshotRequest);
-        QdrantEdgeStatus status = NativeMethods.qdrant_edge_shard_create(TestHelpers.TempDir(), configJson, out nint handle);
+        QdrantEdgeStatus status = NativeMethods.qdrant_edge_shard_create(TempDir(), configJson, out nint handle);
         using EdgeShardHandle ownedHandle = new(handle);
         Assert.Equal(QdrantEdgeStatus.Ok, status);
         Assert.Equal(0ul, Count(handle));

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Validation and JSON pins for every <c>ScoringQuery.cs</c> arm (§11).</summary>
-public sealed class ScoringQueryGapsTests
+public sealed class ScoringQueryGapsTests : TestWithTempDirectories
 {
     private sealed record ForgedScoringQuery : ScoringQuery;
 
@@ -322,9 +322,9 @@ public sealed class ScoringQueryGapsTests
         Assert.NotEmpty(hits);
     }
 
-    private static EdgeShard SeedSmallShard(out string dir)
+    private EdgeShard SeedSmallShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

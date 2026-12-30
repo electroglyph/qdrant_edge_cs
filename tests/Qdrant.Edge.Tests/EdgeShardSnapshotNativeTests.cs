@@ -3,7 +3,7 @@ using System.Formats.Tar;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Snapshot recovery tests over the native engine.</summary>
-public sealed class EdgeShardSnapshotNativeTests
+public sealed class EdgeShardSnapshotNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void UpdateFromSnapshot_FullArchiveWithDifferentVectorSize_UsesSnapshotConfig()
@@ -13,7 +13,7 @@ public sealed class EdgeShardSnapshotNativeTests
             return;
         }
 
-        string source = TestHelpers.TempDir();
+        string source = TempDir();
         EdgeConfig snapshotConfig = new()
         {
             VectorData = new Dictionary<string, VectorDataConfig>
@@ -28,7 +28,7 @@ public sealed class EdgeShardSnapshotNativeTests
                 [new() { Id = PointId.FromNumber(11), Vector = Vector.Single([1f, 2f, 3f]) }]));
         }
 
-        string tar = Path.Combine(TestHelpers.TempDir(), "full.tar");
+        string tar = Path.Combine(TempDir(), "full.tar");
         TarFile.CreateFromDirectory(source, tar, includeBaseDirectory: false);
         using EdgeShard shard = SeedThree(out string target);
 
@@ -52,9 +52,9 @@ public sealed class EdgeShardSnapshotNativeTests
             return;
         }
 
-        string source = TestHelpers.TempDir();
+        string source = TempDir();
         Directory.CreateDirectory(Path.Combine(source, "segments"));
-        string tar = Path.Combine(TestHelpers.TempDir(), "missing-shard-data.tar");
+        string tar = Path.Combine(TempDir(), "missing-shard-data.tar");
         TarFile.CreateFromDirectory(source, tar, includeBaseDirectory: false);
         using EdgeShard shard = SeedThree(out _);
 
@@ -109,15 +109,15 @@ public sealed class EdgeShardSnapshotNativeTests
         }
 
         Point point = TestHelpers.FourDimPoint(17, 3f, 2f, 1f, 0f);
-        string source = TestHelpers.TempDir();
+        string source = TempDir();
         using (EdgeShard seed = EdgeShard.Create(source, TestHelpers.FourDimDotConfig()))
         {
             seed.Update(UpdateOperation.UpsertPoints([point]));
         }
 
-        string archive = Path.Combine(TestHelpers.TempDir(), "points.tar");
+        string archive = Path.Combine(TempDir(), "points.tar");
         TarFile.CreateFromDirectory(source, archive, includeBaseDirectory: false);
-        string target = Path.Combine(TestHelpers.TempDir(), "restored");
+        string target = Path.Combine(TempDir(), "restored");
         EdgeShard.UnpackSnapshot(archive, target);
 
         using EdgeShard restored = EdgeShard.Load(target);
@@ -134,12 +134,12 @@ public sealed class EdgeShardSnapshotNativeTests
 
         Assert.Throws<EdgeOperationException>(() => EdgeShard.UnpackSnapshot(
             Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}"),
-            TestHelpers.TempDir()));
+            TempDir()));
     }
 
-    private static EdgeShard SeedThree(out string dir)
+    private EdgeShard SeedThree(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

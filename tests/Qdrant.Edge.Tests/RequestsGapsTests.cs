@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Validation and JSON pins for every <c>Requests.cs</c> arm (§12).</summary>
-public sealed class RequestsGapsTests
+public sealed class RequestsGapsTests : TestWithTempDirectories
 {
     private static NamedVector Dense() => NamedVector.Dense([1f, 2f, 3f, 4f]);
 
@@ -709,7 +709,7 @@ public sealed class RequestsGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.CategorizedShard(TempDir());
         IReadOnlyList<Group> groups = shard.QueryGroups(new GroupRequest
         {
             Query = new QueryRequest
@@ -843,7 +843,7 @@ public sealed class RequestsGapsTests
             return;
         }
 
-        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(out _);
+        using EdgeShard shard = EdgeShardReadsNativeTests.RankedShard(TempDir());
         SearchMatrixResponse response = shard.SearchMatrix(new SearchMatrixRequest
         {
             SampleSize = 2,
@@ -927,9 +927,9 @@ public sealed class RequestsGapsTests
         }
     }
 
-    private static EdgeShard CityShard(out string dir)
+    private EdgeShard CityShard(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>Order-by scroll and query over the native engine.</summary>
-public sealed class EdgeShardOrderByNativeTests
+public sealed class EdgeShardOrderByNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Scroll_OrderByRank_ReturnsIdOrder()
@@ -88,9 +88,9 @@ public sealed class EdgeShardOrderByNativeTests
             page.Records.Select(record => record.OrderValue).ToList());
     }
 
-    private static EdgeShard Seed(out string dir)
+    private EdgeShard Seed(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {

@@ -1,6 +1,6 @@
 namespace Qdrant.Edge.Tests;
 
-public sealed class EdgeShardLifecycleTests
+public sealed class EdgeShardLifecycleTests : TestWithTempDirectories
 {
     [Fact]
     public void Create_PathContainingNull_RejectsPathBeforeInterop()
@@ -27,7 +27,7 @@ public sealed class EdgeShardLifecycleTests
             return;
         }
 
-        Assert.Throws<EdgeOperationException>(() => EdgeShard.Create(TestHelpers.TempDir(), TestHelpers.FourDimDotConfig()));
+        Assert.Throws<EdgeOperationException>(() => EdgeShard.Create(TempDir(), TestHelpers.FourDimDotConfig()));
     }
 
     [Fact]
@@ -38,13 +38,13 @@ public sealed class EdgeShardLifecycleTests
             return;
         }
 
-        Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(TestHelpers.TempDir()));
+        Assert.Throws<EdgeOperationException>(() => EdgeShard.Load(TempDir()));
     }
 
     [Fact]
     public void Create_NullConfig_ThrowsArgumentNull()
     {
-        Assert.Throws<ArgumentNullException>(() => EdgeShard.Create(TestHelpers.TempDir(), null!));
+        Assert.Throws<ArgumentNullException>(() => EdgeShard.Create(TempDir(), null!));
     }
 
     [Fact]

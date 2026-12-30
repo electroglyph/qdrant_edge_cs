@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Qdrant.Edge.Tests;
 
 /// <summary>End-to-end pins over the native engine; no-op when it is absent.</summary>
-public sealed class EdgeShardNativeTests
+public sealed class EdgeShardNativeTests : TestWithTempDirectories
 {
     [Fact]
     public void Query_SeededShard_ReturnsBothPoints()
@@ -63,9 +63,9 @@ public sealed class EdgeShardNativeTests
         Assert.All(response.Hits, hit => Assert.Equal(1ul, hit.Count));
     }
 
-    private static EdgeShard Seed(out string dir)
+    private EdgeShard Seed(out string dir)
     {
-        dir = TestHelpers.TempDir();
+        dir = TempDir();
         EdgeShard shard = EdgeShard.Create(dir, TestHelpers.FourDimDotConfig());
         try
         {
