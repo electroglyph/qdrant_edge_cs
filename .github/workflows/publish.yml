@@ -27,6 +27,7 @@ permissions:
 
 jobs:
   build-native:
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -73,13 +74,58 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.ARM64 -property installationPath
           $msvc = (Get-ChildItem "$vs\VC\Tools\MSVC" | Sort-Object Name -Descending | Select-Object -First 1).FullName
           Add-Content $env:GITHUB_PATH "$msvc\bin\HostX64\ARM64"
-      - name: Build cdylib
-        run: cargo build --locked -p qdrant-edge-cabi --release --manifest-path native/cabi/Cargo.toml --target ${{ matrix.target }}
+      - name: Build and load the Linux library on glibc 2.28
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src" -w /src -v "$(rustc --print sysroot):/opt/rust:ro" \
+            -e TARGET=${{ matrix.target }} "quay.io/pypa/manylinux_2_28_$(uname -m)" \
+            bash -euc '
+              export PATH="/opt/rust/bin:$PATH"
+              cargo build --locked --release --manifest-path native/cabi/Cargo.toml --target "$TARGET"
+              lib="native/cabi/target/$TARGET/release/libqdrant_edge.so"
+              /opt/python/cp312-cp312/bin/python -c "import ctypes,sys; ctypes.CDLL(sys.argv[1])" "$lib"
+              highest=$(readelf -V "$lib" | grep -oE "GLIBC_[0-9.]+" | sort -Vu | tail -1)
+              echo "Highest required version: $highest"
+              test -n "$highest"
+              test "$(printf "%s\n" "$highest" GLIBC_2.28 | sort -V | tail -1)" = GLIBC_2.28
+            '
+      - name: Build Windows and macOS libraries
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            export RUSTFLAGS="-C target-feature=+crt-static"
+          fi
+          cargo build --locked -p qdrant-edge-cabi --release --manifest-path native/cabi/Cargo.toml --target ${{ matrix.target }}
+      - name: Verify static Windows runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          $deps = & $dumpbin.FullName /dependents native/cabi/target/${{ matrix.target }}/release/qdrant_edge.dll
+          if ($LASTEXITCODE -or ($deps -match 'VCRUNTIME|MSVCP|api-ms-win-crt|ucrtbase')) { throw "Unexpected runtime dependencies: $deps" }
       - name: Stage RID asset
         shell: bash
         run: |
           mkdir -p dist/${{ matrix.rid }}/native
           cp "native/cabi/target/${{ matrix.target }}/release/${{ matrix.lib }}" "dist/${{ matrix.rid }}/native/"
+      - uses: actions/setup-dotnet@v5
+        if: matrix.rid == 'win-x64'
+        with:
+          dotnet-version: 11.0.x
+      - name: Test Windows x64 release library
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $dest = 'tests/Qdrant.Edge.Tests/bin/Release/net11.0/runtimes/win-x64/native'
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          Copy-Item dist/win-x64/native/qdrant_edge.dll $dest
+          # Integration tests can skip when the native library cannot load.
+          $handle = [System.Runtime.InteropServices.NativeLibrary]::Load((Resolve-Path "$dest/qdrant_edge.dll").Path)
+          [System.Runtime.InteropServices.NativeLibrary]::Free($handle)
+          dotnet test Qdrant.Edge.sln -c Release --logger "console;verbosity=normal"
       - name: Build and verify both macOS architectures
         if: matrix.rid == 'osx-x64'
         run: |
@@ -96,6 +142,7 @@ jobs:
 
   publish:
     needs: build-native
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

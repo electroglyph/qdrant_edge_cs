@@ -4,7 +4,7 @@ Full guides: [`docs/README.md`](docs/README.md) (start with [`docs/getting-start
 
 Embedded single-shard vector search for .NET: idiomatic C# over the Qdrant edge engine, which stays in Rust behind a small JSON C ABI. No server, no gRPC — a shard is a directory on disk plus a native library.
 
-- Package `qdrant_edge_cs`, version `0.16.0`, targets `net11.0` (C# 15, nullable enabled).
+- Package `qdrant_edge_cs`, version `0.16.1`, targets `net11.0` (C# 15, nullable enabled).
 - Read-write `EdgeShard`: create/load, point/vector/payload updates, ANN query, scroll, facet, groups, snapshots.
 - Every request is validated client-side before touching native; failures throw typed `EdgeException`s.
 
@@ -26,6 +26,9 @@ cd qdrant_edge_cs
 dotnet add package qdrant_edge_cs
 ```
 
+The Linux x64 and ARM64 libraries target glibc 2.28 or newer. Both Windows
+libraries link the MSVC runtime statically.
+
 The package targets `net11.0` and ships prebuilt native engines for all six
 RIDs (`linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64`,
 `win-arm64`) as `runtimes/` assets, so no Rust toolchain or manual staging is
@@ -40,6 +43,19 @@ using Qdrant.Edge;
 ```sh
 cargo build -p qdrant-edge-cabi --release --manifest-path native/cabi/Cargo.toml
 ```
+
+To reproduce the Windows x64 release build in PowerShell, use an explicit
+target so the static runtime flag applies only to target code.
+
+```powershell
+$env:RUSTFLAGS = '-C target-feature=+crt-static'
+cargo build --locked --release --manifest-path native/cabi/Cargo.toml --target x86_64-pc-windows-msvc
+```
+
+This writes `native/cabi/target/x86_64-pc-windows-msvc/release/qdrant_edge.dll`.
+For Windows ARM64 use `aarch64-pc-windows-msvc`. Linux source builds use the
+host glibc. See the [release workflow](.github/workflows/publish.yml) for the
+manylinux 2.28 build.
 
 Copy the output per RID next to the consuming app under `runtimes/<rid>/native/` (e.g. `libqdrant_edge.so` for `linux-x64`, `qdrant_edge.dll` for `win-x64`). The test and Demo bins each need their own copy. The binaries are git-ignored CI artifacts. Without one, `EdgeShard.Create`/`Load` throw `EdgeOperationException` — check `NativeLoader.IsAvailable` to probe.
 

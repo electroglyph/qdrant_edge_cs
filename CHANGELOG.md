@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1
+
+- Linux x64 and ARM64 packages target glibc 2.28. Release builds check
+  symbol versions and load each library in the build container.
+- Windows x64 and ARM64 packages link the MSVC runtime statically.
+  The embedded Qdrant engine remains at v1.21.0.
+
 ## 0.16.0
 
 - Updated the embedded Qdrant engine to v1.21.0 (`59dc45d1`). Pair this
